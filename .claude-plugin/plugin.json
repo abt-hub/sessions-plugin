@@ -1,0 +1,17 @@
+{
+  "name": "sessions",
+  "description": "Session books for Claude Code: pickup, handoff, ledger, askme, orchestrate, sweep and code-index onboarding against the sessions MCP server (sessions.abt.nz).",
+  "author": {
+    "name": "Andrew Shvechkov",
+    "url": "https://abt.nz"
+  },
+  "homepage": "https://abt.nz",
+  "repository": "https://github.com/abt-hub/sessions-plugin",
+  "license": "MIT",
+  "keywords": ["sessions", "handoff", "ledger"],
+  "network": {
+    "hosts": ["sessions.abt.nz", "git.abt.nz"]
+  },
+  "privacyPolicyUrl": "https://abt.nz/privacy",
+  "supportUrl": "https://abt.nz/support"
+}

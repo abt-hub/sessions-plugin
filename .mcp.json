@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "account": {
+      "type": "http",
+      "url": "https://sessions.abt.nz/account"
+    }
+  }
+}

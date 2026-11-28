@@ -1,0 +1,96 @@
+---
+name: askme
+description: Settle a task with the operator BEFORE any development starts — read the task whole (a ledger item by its `led_` id, a document, or the prompt), say in plain words how you understand it, then ask questions about THIS task ONE at a time, a recommended option first, never a question the code or the books can answer. When none remain, restate the outcome and record it ONCE in ONE `session_note`, a NEW document `DECISIONS — <topic>` linked to the task's ledger card, with the card pointing at it. Writes no chronicle entry and no code, claims the card at settlement (`ledger_claim`) and does not start development, which starts only on the operator's command. Use at the start of a task that is not yet pinned down, as `/askme [led_… | task text]`.
+argument-hint: "[led_… | task text]"
+---
+
+- No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
+  counts as present): tell the operator to connect this project (plugin: `/sessions:connect`;
+  otherwise the connect command from the sessions cabinet), and stop.
+
+# Askme — settle the task, one question at a time
+
+## Task of the session
+The task to settle: $ARGUMENTS
+
+- Empty -> the task the conversation is already about; none -> ask ONE plain question: what is the task
+- `led_…` -> that ledger item is the task and the card
+- `doc_…` -> `session_read` it whole (a doc of ANOTHER project: with `project=`, and its `ledger_ids` with the same `project=`); `ledger_ids` carry no state, so `session_read` each: exactly one OPEN -> that is the card; two or more -> ask which; none -> the document is the task, with no card yet (name it by title in the card or the DECISIONS document)
+- Anything else -> the text IS the task; it has no card
+
+## Does NOT
+- Write NO code and start NO development. Development starts only on the operator's command
+- Write NO chronicle entry; handoff writes it
+- Record along the way: the outcome is written ONCE, in Step 5
+- The claim (Step 1, or Step 5 for a task with no card) does not start development: it only marks the card as held by this tree while the task is settled. `/orchestrate` renews it instead of re-racing
+
+## Language
+- Operator: the language CLAUDE.md sets. Books (card, document): English
+- Never translate a schema enum value (`entry_type`, `status`, `priority`, `kind`): it is refused
+
+## Step 1: Read the task whole
+- `session_read id=led_…` WHOLE; a pickup row is only an extract. A card of ANOTHER project needs `project=`; `not_found` in your own books -> ask which project before calling it gone
+- A document the item names, or the operator named -> read it whole too
+- The card must be OPEN. Closed or dropped -> tell the operator BEFORE Step 2; settle by the operator's word (a new card, Step 5, or stop)
+- Hold the newest `read_mark` (one `session_pickup sections=["server"]` if you hold none)
+- ALREADY IN WORK, from the same read: a linked document titled `DECISIONS — …`, or `claim_standing` `held` / `expired` by another client or worktree than this one. Fires -> BEFORE Step 2 say what was found and ask (one menu question): stop / extend / settle anew
+  - Stop -> write nothing; release only a claim this tree already holds, end
+  - Extend -> read that DECISIONS document, ask only what it does not answer, REWRITE the same title in Step 5: a rewrite replaces the body whole, so body = old content + the new Q&A and decisions
+  - Settle anew -> a distinguishing word in the new title; never overwrite the old one
+- Claim: an OPEN card of THIS project with no live foreign claim -> `ledger_claim` by `led_` id, 240 minutes; race check by `/pickup` Step 9; a lost race, after the release, is a live foreign claim: ask stop / extend / settle anew, settle without a claim. Never claim over a live foreign claim: settle without a claim and report the holder
+- A card of another project, or a replaced closed card, is not claimed here; a replaced card becomes a task with no card, claimed by text in Step 5
+- Do not read code to invent questions; Step 3 reads it only for a question in hand
+
+## Step 2: Say the topic of task in 2-4 words. Say how you understand the task
+- Briefly, in plain words: what is wanted and what the outcome would be
+- No file list, no plan, no solution; the operator corrects this first
+- Then go straight to the first question; do not ask permission to ask
+
+## Step 3: Ask, ONE question at a time
+- ONE question per call, the next only after the answer: an answer can remove a question or create one
+- Only about THIS task: what it should do, what is in and out, what to do when two things conflict, what counts as done. Not the process, not taste the project's style settles
+- Never ask what the code or the books answer: look it up first, then at most say what you found
+- A question must be understandable on its own: say in plain words what is decided and what each option changes. When it is about text, show that text first, in the operator's language
+- Options -> a menu via `AskUserQuestion`: one question per call, one choice, 2-4 options, the recommended option FIRST with `(Recommended)` at the end of its label, a short `header`, all in the operator's language. `Other` free text stands as given
+- No sensible option -> say so plainly
+- Plain text only for a genuinely open question, or when `AskUserQuestion` is not available. Never repeat the menu's options as text
+- A settled point is not asked again. An answer that changes the understanding -> one sentence on how, and go on
+- "Whatever you think" -> take the recommended option, note a DEFAULT TAKEN with the one reason
+
+## Step 4: Restate the outcome
+- When no questions remain: briefly the outcome as settled, the decisions, the defaults taken. Invite correction; nothing is recorded yet
+- Order: restate, take corrections (a correction is an answer; restate again if the outcome changed), THEN write
+- Do not start development or offer it as next; do not say "recorded" yet
+
+## Step 5: Record it ONCE
+- ONE `session_note`, at the end, with the newest `read_mark`. What is not settled is not a decision; a compaction before this step means asking again, never half a settlement
+- A NEW document (except under extend) titled `DECISIONS — <topic>` (the card's topic, in a few words), first line naming the card by `led_` id, or the task when the card is opened in this same call (no id yet), four sections in order:
+  - **The task as understood** — as told to the operator, as corrected
+  - **Questions and answers** — each with the answer given, in order
+  - **Decisions** — what the answers settled, one per line
+  - **Defaults taken** — each with its reason; `none` when none
+- Before the write, check the title is not taken (`session_search` `include_documents=true`, in the books it will land in); taken -> a distinguishing word, except under "extend"
+- The document is never written unlinked
+
+### The task has a card
+- Reuse it; never open a second
+- This project's card -> `documents[]` linked by `ledger_ids`
+- Another project's card -> `document_request[]` into that project; `ledger_amend` needs `project=` and reaches only an item your project filed there; no claim; if the amend misses, say so, the document still links
+- Pointer: `ledger_amend` on the card with `edits` (not `text`), `old` from a FRESH re-read of the card taken just before the write, adding the line `Decisions: see the document titled "DECISIONS — <topic>".` (extend: the line is already there, add none)
+- Renew the claim (240 minutes) in the same call only for a card of this project claimed by this tree in Step 1, and when that re-read shows no live foreign claim
+
+### The task has no card
+- ONE `ledger_open` naming the task briefly, priority by the operator's word or the task's weight, with the same pointer line, and the document linked by `ledger_open_index: [0]`, in the same call
+- Claim it in that call by `text`
+
+### After the write
+- Read the response; a refused write is nothing recorded: fix and repeat, never report it as recorded
+- Report: the document title, the card (`led_` id), what the amend or open did, and the claim "held by this tree until <time>" (a takeover or a foreign holder is named instead; another project's card carries none)
+- Then wait. Do not start development, no chronicle entry
+
+## Never
+- Two questions at once, or what a file or the books answer
+- Write code, edit the repository, open a branch
+- Start development because the card is claimed
+- Record before the settlement is complete, or twice
+- Put the decisions in the card: the card is one line that points, the document holds the text
