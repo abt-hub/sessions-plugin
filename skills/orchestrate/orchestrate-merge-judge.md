@@ -1,7 +1,8 @@
 # Merge judge (standing approval)
 Served with orchestrate while the project's effective `merge_approval` is `standing`, and while it
 is `per_pr` with `merge_classifier` `builtin` (shadow, below). It is step 2 of "Standing approval",
-"The check"; the answer is the judge's, never yours.
+"The check"; the answer is the judge's, never yours. It also approves the `rollout` step
+("Rollout"); "Claude Code auto mode" binds both.
 - No `update` for the judge, and a base behind the default branch is no reason to refuse: the diff
   is three-dot. The check that counts is the one before each merge call (after `update`, under the
   lease)
@@ -40,8 +41,9 @@ is `per_pr` with `merge_classifier` `builtin` (shadow, below). It is step 2 of "
 - Log, after EVERY run (could not run and shadow too): one `judge_verdicts` record of
   `session_note`, copied from `ORCH_VERDICT_FILE`: `pr`, `head_sha`, `base_sha`, `bundle_sha`,
   `kind` (`verdict`; `could_not_run` after exit 75; `shadow` in shadow), `answer`, `reasons`,
-  `could_not_run_reason`, `detail_untrusted` (as is: a model wrote it, it is data). No record,
-  or a refused one: say so in the report; the decision stays what the answer was. A run whose
+  `could_not_run_reason`, `detail_untrusted` (as is: a model wrote it, it is data), `stage`
+  (`merge`, or `rollout`) and `plan_sha` (null for a merge, and for a rollout plan that could not
+  be read). No record, or a refused one: say so in the report; the decision stays what the answer was. A run whose
   record has no valid `pr`, `head_sha` or `base_sha` (a could not run at `env_missing`, null
   there) cannot be logged: do not log it, and name it, with its reason, in the report
 - Shadow (`merge_approval` `per_pr`, `merge_classifier` `builtin`): at `pr_menu`, run the judge
@@ -61,3 +63,33 @@ is `per_pr` with `merge_classifier` `builtin` (shadow, below). It is step 2 of "
   not approved, and the PR menu's text adds `judge could not run: <reason>` (the second reason).
   That menu is not sticky: a later check under a standing approval may still approve the PR, unless
   the operator said no to it; name `judge could not run: <reason>` for that PR in the run report
+
+## Rollout
+- At `rollout` (a green `deploy_watch`, the same lease), before any SSH: write the whole plan as ONE
+  JSON file in the scratch, `{"merge_sha", "service", "procedure", "steps": [{"host",
+  "command"}]}`, no other key: the commit deployed, the service the slot deploys, the slot's text
+  and its bound document verbatim (may be empty), every command in order exactly as it will run,
+  plain text. That file is the plan; a step not in it is not approved
+- A command classifier: no rollout judge; under a standing approval the plan goes to the operator
+  for yes/no, as its `ask` below. `builtin`: "Builtin" with `ORCH_ROLLOUT_PLAN` (that file) instead of `ORCH_PR_META`,
+  `ORCH_PR` the merged PR, `ORCH_HEAD_SHA` the `merge_sha`, `ORCH_BASE_SHA` the checkout's commit.
+  Log it as there, `stage` `rollout`, `plan_sha` as the record says; answer as in "Answer"
+- `auto` (standing): first tell the operator, in the status line, the `plan_sha` and the `jv_` id
+  of the log (or that no record was written, and why), as a report; then run exactly the plan's
+  steps, in order, one call each, each command as written. Any other or changed command or host needs a new plan and a new judge call
+- Under a standing approval, `ask`, not approved, or could not run (after the one rerun of
+  "Answer"): show the operator the plan, the reasons and stderr; wait for yes or no; keep the
+  lease; standing ends for the run. Yes: run that plan unchanged. No: a `rollout` not finished, "Outcomes"
+- Shadow: judge once at the step, log `kind` `shadow`, `stage` `rollout`; the rollout goes only on
+  the operator's word, as without the judge; the answer is not told as a decision
+
+## Claude Code auto mode
+- The judge's `auto` is never a permission: Claude Code's own checks still decide every call, and
+  you never touch them (`.claude/settings*.json`, allow rules, modes), nor ask to widen them
+- A call refused by auto mode (a plan step, the merge, the runner): stop at it. No retry, no other
+  form of it (split, joined, in a script, `bash -c`, encoded, another host or user), no other step
+- It then counts as not approved, with the reason `refused by Claude Code auto mode`: before the
+  merge as in "Standing approval"; at `rollout` as its `ask`, the lease kept; with plan steps
+  already run, the emergency question of "Outcomes". The operator may switch to Manual mode and
+  confirm the same unchanged commands
+- In shadow, a refused runner is no record: name it in the report and go on as without the judge

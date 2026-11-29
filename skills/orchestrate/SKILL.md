@@ -154,8 +154,8 @@ first, check after"). Use the same `worktree` in every call.
 # Parallel sessions (the operator may run several sessions at once)
 Agents do not see this skill: pass these rules in the brief.
 1. Develop, merge and commit only in your own git tree (`.claude/worktrees/<name>`, or the one the
-   operator named); check `pwd` after any environment change. For a project with automatic deploy
-   (rule 6) never touch the main checkout on the deploy server: only the deploy script moves it.
+   operator named); check `pwd` after any environment change. Auto deploy (rule 6): never
+   touch the deploy server's main checkout, only the deploy script moves it.
    The local main checkout of this repository is only for `git pull --ff-only` (ExitWorktree keep,
    pull, EnterWorktree)
 2. Into main only through a PR (`gh pr create`, or `session_git action=pr_create` on the sessions
@@ -189,7 +189,8 @@ Agents do not see this skill: pass these rules in the brief.
      - `deploy_watch`: watch the deploy by the slot "Deploy watch" (automatic deploy: rule 6)
      - `publish`: the slot `publish_step`, if set (a warning only, never changes the outcome); then
        "Group references" 2
-     - `rollout`: its slot, after a green `deploy_watch`, under the same lease
+     - `rollout`: its slot, after a green `deploy_watch`, under the same lease; with
+       `merge_judge_block`: "Rollout"
    - **Merge queue** (`lease`; no polling). Slot "Deploy target and lease": target and
      term; "none": no lease, skip a-c and the release
      a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the
