@@ -52,7 +52,8 @@ back to you through `session_knowledge`; switching it off purges the index. Noth
 outside those calls, and the plugin has no hooks.
 
 `orchestrate` can download the merge judge's runner. The server mints a link that is good for 24
-hours and carries the runner's sha256; the skill saves the file to
+hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
+the books: the ledger card, its DECISIONS and the review record); the skill saves the file to
 `~/.cache/sessions-merge-judge/` and runs it only when `sha256sum` matches.
 
 ## Where the data is stored, and deleting it

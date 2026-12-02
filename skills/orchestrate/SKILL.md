@@ -83,8 +83,7 @@ series of "Waiting on a run"
   `checks_wait_minutes`, `run_find_wait_minutes`, `deploy_wait_minutes`, `publish_step`),
   `deploy_target` and `lease_minutes` (the `lease_take` target; a term that covers the worst case
   under the lease: with `standing` the wait for a CI re-run too, and `rollout`), `deploy_watch` (how
-  the deploy is watched; each outcome; release the lease or keep it), `published_references`;
-  `merge_pipeline` is not looked up in files: see next line
+  the deploy is watched; each outcome; release the lease or keep it), `published_references`
 - Opt-in slots, books only; not set = not used (`rollout` in the pipeline: a missing slot):
   `merge_approval` (`per_pr`, the default, or `standing`), `merge_classifier` (`builtin`, the
   sessions judge, or a command), `rollout` (the step, each outcome), `tails` (the follow-ups this
@@ -124,7 +123,8 @@ series of "Waiting on a run"
      repeated before it ends
 5. Correctness review (opus) when the change touches more than one module, a public API, data or
    concurrency: it gets the brief, the diff and the callers of the changed code; the answer is a
-   list of problems or "no remarks"
+   list of problems or "no remarks". After its fixes file the REVIEW
+   (`merge_judge_block`)
 
 # Group references (interfaces shared with the projects of the groups)
 A reference is found ONLY by `session_search` with `include_references=true`.
@@ -182,8 +182,9 @@ Agents do not see this skill: pass these rules in the brief.
      `lease` and `merge` run only under the operator's merge command for this PR or a standing
      approval; neither yet when one comes up: the standing check, else the PR menu there. With
      `session_git_block`, a step runs as the block says; otherwise:
-     - `push`: push the branch; open the PR when none is open. Not in the pipeline: push and open
-       the PR before the first step
+     - `push`: push the branch; open the PR when none is open, its title naming each card by
+       `led_` id (none: always asked). Not in the pipeline: push and open the PR before the first
+       step
      - `pr_menu`: no menu when the standing check approves; else the PR menu ("Asking the operator"
        1). Shadow (`per_pr`, classifier `builtin`): first run the judge per `merge_judge_block`, log
        it `shadow`; the menu is shown always, the answer never changes it. "Not now": stop; no
@@ -279,10 +280,10 @@ the PR menu. Once a PR got the menu, or the operator said no to it, only his com
 a menu marked `judge could not run` binds only once he said no to it.
 - Precondition, hard: the PR's claimed card has a DECISIONS document linked by /askme before this
   run (never write, link or extend one to qualify); the PR's base is the default branch
-- A tail (work neither that card nor document names): only of such a card, within the OWN text of
-  `tails` (a criterion and a number of PRs; else none)
+- A tail (work neither that card nor document names) never goes by the check: it gets the PR menu,
+  within the OWN text of `tails` (a criterion and a number of PRs; else none)
 - The check; the answer is the judge's, never yours:
-  1. `session_pickup sections=["slots"]`: `standing`, and a tail is within `tails`
+  1. `session_pickup sections=["slots"]`: `standing`
   2. The judge, by `merge_judge_block` of the `session_skill` answer (served only while the
      effective approval is `standing`; no block: the PR menu): `auto` approves this head sha only
 - Run 1 again before `lease_take`, 1 and 2 before every merge call (a repeat too), which must
@@ -347,8 +348,8 @@ question, the emergency question.
 1. **PR menu** (rule 2: `pr_menu`, `lease` or `merge` with no merge command and no standing
    approval): one question, one choice; the text has the PR number and link and the state of the
    checks at that moment. Exactly two options, in the operator's language («Мержи» / «Не сейчас»
-   for Russian): merge (this PR; after its CI is green when the pipeline waits for CI, at once
-   otherwise) and not now (PR stays open, nothing merged)
+   for Russian): merge (this PR; below) and not now (PR stays open,
+   nothing merged)
    - "Merge" = the command to merge THIS PR as soon as the pipeline reaches merge (after its CI is
      green when it waits for CI); no second menu after green. The word «мержи» in chat,
      unprompted, is the same command

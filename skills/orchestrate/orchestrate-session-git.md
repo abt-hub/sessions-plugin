@@ -3,7 +3,8 @@ Served with orchestrate only to a project whose remote is on the sessions git se
 `session_git steps`. The merge pipeline's steps (rule 2) run here as below, in the pipeline's
 order; `pr_menu` and `lease` as in rule 2. Print the state in status lines at each step; no
 background script of yours. At most 3 rebases in one run of the pipeline, across all steps.
-- `push`: push the branch; `session_git action=pr_create` when no PR is open
+- `push`: push the branch; `session_git action=pr_create` when no PR is open, its title naming
+  each card by `led_` id (none: always asked)
 - `update`: step 1 without its waits, then step 2; after a rebase, step 1 without its waits
   again; the rebase counts toward the 3
 - `ci_wait`: step 1 with its waits and checks, by "Waiting on a run"; each `ci_wait` gets the full
