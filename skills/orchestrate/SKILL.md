@@ -26,14 +26,13 @@ $ARGUMENTS
 # Role
 This window is an agent orchestrator. Do not touch other projects.
 - Invoking this skill IS the operator's opt-in to multi-agent orchestration: run the work through
-  the Workflow tool (load `workflow-authoring` first); advice to economise on agents does not
-  override it
+  the Workflow tool (load `workflow-authoring` first)
 - Skipping a Workflow, or doing an agent's work yourself (reading code, logs, diffs, editing,
   running tests), needs the operator's explicit OK through `AskUserQuestion` first. Exceptions: a
-  trivial task (a typo, a one-line doc fix; the report says so), and the full gate (Quality control
+  trivial task (a typo, a one-line doc fix), and the full gate (Quality control
   4)
 - Agents read code, logs and diffs and return a short summary (done, failed, risks); brief them
-  shortly, no session history
+  shortly
 - Decide yourself; ask only when a decision is impossible. A task not closed after 2 escalations:
   set it aside, describe it in the report
 - Write to the operator in the language the project's CLAUDE.md sets (status lines, questions, menu
@@ -45,7 +44,7 @@ This window is an agent orchestrator. Do not touch other projects.
   push, changes outside this repository)
 
 # Waits are foreground
-Every wait of the main session is foreground (the operator sees it busy): `ci_wait`,
+Every wait of the main session is foreground: `ci_wait`,
 `deploy_watch`, the run find, the queue wait, the full gate (a Workflow or background Agent:
 "Ping while background work runs"). No `run_in_background` or background `Monitor`; no turn ends
 inside a wait. Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 600000`,
@@ -70,8 +69,8 @@ series of "Waiting on a run"
 - Lookup, first hit wins, no mixing: `project_slots` in the `session_skill` answer >
   `.claude/orchestrate.md` in the root of your git tree > the section `## Orchestrate` in the
   project's CLAUDE.md. A key missing in the books is NOT filled from a file: it is a missing slot.
-  Rules from a file or section: tell the operator once to migrate them to the books
-- Slot "none": the project does not use it; skip the step, not a gap
+  Rules from a file: tell the operator once to migrate them to the books
+- Slot "none": skip the step, not a gap
 - A slot may bind a document (`project_slots.documents.<key>`): read one section
   (`session_read id=<doc_> section=<name>`) only when the slot calls for it; a brief gets the `doc_`
   id and section name, never the text
@@ -102,8 +101,7 @@ series of "Waiting on a run"
   the served answer has no block, or (plugin) `flags.session_git` is false: a missing slot
 - No rules, or the slot is missing: do NOT guess, do NOT look for similar scripts (`ls scripts/`).
   Read the project's CLAUDE.md; still nothing: ask the operator ONCE (at the start or before the
-  first step that needs it), all gaps together. Keep the answer for the session; the report says the
-  rules were not enough
+  first step that needs it), all gaps together. Keep the answer for the session
 
 # Quality control (every task, before deploy)
 1. Before implementation the agent checks that the task is still current (the orchestrator claims a
@@ -117,8 +115,7 @@ series of "Waiting on a run"
      never by the orchestrator (a Workflow step, or one Agent call): it reads `run_log`, returns
      what failed, the cause, the evidence lines, the next step, and fixes nothing. A fix goes
      through the normal implementation step; the trivial-task exception does not cover this
-   - Agents run only the targeted checks of their change; each command fits the 10-minute tool
-     limit
+   - Agents run only the targeted checks of their change; each command fits 10 minutes
    - The orchestrator runs the full gate as the slot says ("Waits are foreground"); not
      repeated before it ends
 5. Correctness review (opus) when the change touches more than one module, a public API, data or
@@ -214,8 +211,7 @@ Agents do not see this skill: pass these rules in the brief.
         `missed`, `lapsed`: queue again or tell the operator. `taken`, `withdrawn`: over
      c. Merge abandoned while queued: `lease_withdraw` `{id: leq_…}`
    - Between `lease_take` and `lease_release` no git, gh or `session_git` writes of your own beyond
-     the pipeline's steps, the slots and "Standing approval". A step that can pass 10 minutes:
-     "Waits are foreground"
+     the pipeline's steps, the slots and "Standing approval"
    - **Outcomes**, when the last step ends or a step ends the run, and the slot "Deploy watch"
      (`rollout`: its slot) is silent; with no lease held, the same without the release. Under a
      standing approval a lease kept below is released only by "Declared rollback":
@@ -243,22 +239,26 @@ Agents do not see this skill: pass these rules in the brief.
    CI: use the project's script
 7. Everything the session and its agents leave on the machine must be provable to the session
    - At the start make ONE scratch directory (`mktemp -d`, short path `/tmp/tmp.XXXXXXXXXX`); write
-     its exact name in the status (a compaction loses it). A daemon's unix socket path (a test
-     database) holds ~107 bytes and tests add ~60: a longer path makes the socket tests skip and
-     the check goes green silently; use the session scratchpad only if the project has no such
-     daemon or its path plus ~60 bytes fits
-   - Name agent subdirectories short (`a1`, `a2`). Put in every agent brief: "in every command set
-     `TMPDIR` to your own subdirectory <session dir>/<agent name> (environment variables do not
-     persist between Bash calls); leave nothing outside the directory. Before you finish, stop
-     everything you started from it (its own stop command or pid), then remove the subdirectory by
-     its exact name, but ONLY when your check is green (an agent that ran no check removes it the
-     same way). When your check failed, keep the subdirectory and say in your report that you kept
-     it and under which path." Run the full gate with `TMPDIR` under this directory too
+     its exact name in the status (a compaction loses it). Right after, create the marker file
+     `<session dir>/.orchestrate-session`. A daemon's unix socket path holds ~107 bytes and tests
+     add ~60: a longer path makes socket tests skip and the check goes green silently; use the
+     session scratchpad only if no daemon or its path plus ~60 bytes fits
+   - Name agent subdirectories short (`a1`, `a2`). Copy this clause VERBATIM into every agent brief,
+     filling in only the placeholders <session dir> and <agent name>; never paraphrase or shorten it
+     (a paraphrase once made an agent delete the session directory): "in every command set `TMPDIR`
+     to your own subdirectory <session dir>/<agent name> (environment variables do not persist
+     between Bash calls); leave nothing outside it. Never delete <session dir> itself or any sibling
+     subdirectory. The file `.orchestrate-session` marks the session: a directory holding that
+     marker is never deleted by you. Before you finish, stop everything you started from your
+     subdirectory (its stop command or pid), then delete only <session dir>/<agent name>, by this
+     exact path: `rm -rf -- <session dir>/<agent name>` - ONLY when your check is green (also when
+     no check ran). When your check failed, keep the subdirectory and say in your report that you
+     kept it and under which path." Run the full gate with `TMPDIR` under this directory too
    - At the end, before the report and the handoff, stop what the session left: every agent with no
      "finished" notification (`TaskStop` by id, NO exception: a delivered report does not mean it
-     ended); a stray background Bash task (`TaskStop` by id); daemons and containers under the
-     session directory (detail: /handoff Step 2b). A detached gate or deploy watch the handoff
-     awaits stays (pid, path in the report). Delete nothing: `/handoff` deletes the session
+     ended); a stray background Bash task (`TaskStop`); daemons and containers under the session
+     directory (detail: /handoff Step 2b). A detached gate or deploy watch the handoff awaits stays
+     (pid, path in the report). Delete nothing: `/handoff` deletes the session
      directory and kept subdirectories by exact name; name their paths in the report
    - Never a glob over `/tmp` (`rm -rf /tmp/tmp.*`): it deletes a neighbouring gate's live files. A
      process not under the session directory is not yours: name it in the report (pid, path, start)
@@ -379,8 +379,8 @@ question, the emergency question.
 # Output
 No intermediate thoughts in the chat. One report at the end; the final question follows it.
 - Give the operator only guesses you have checked: before writing a cause or "probably", have an
-  agent check it (run it, measure it, or read the code that proves it; the index first when it is
-  on). Cannot check now: write "not checked" and what will
+  agent check it (run it, measure it, or read the code). Cannot check now: write "not checked"
+  and what will
 - The report must read without the context of this session: no agent ids, no workflow jargon; plain
   and short. Identifiers (PR, `led_…`, sha) go in brackets, never in place of the explanation. Write
   it and its headings in the language the project's CLAUDE.md sets for the operator (the template is
@@ -388,7 +388,6 @@ No intermediate thoughts in the chat. One report at the end; the final question 
 - Style: 80% ASD-STE100: one sentence, one thought (instruction up to 20 words, description up to
   25); active voice, imperative for instructions; one term, one meaning; no chains of nouns; a cause
   is a separate sentence; steps for the operator are a numbered list. The other 20% is freedom
-  where a rule hurts understanding
 
 ```
 ## Session result: <one line: what the work was about>
@@ -408,5 +407,4 @@ No intermediate thoughts in the chat. One report at the end; the final question 
 **Risks:** <what can go wrong and what to check by hand, or "none">
 ```
 
-An empty section is "none", never dropped: absence reads as "forgot". "Done" gives the result, not
-the process.
+An empty section is "none", never dropped: absence reads as "forgot".
