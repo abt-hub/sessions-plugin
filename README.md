@@ -49,7 +49,13 @@ that name where they came from. `askme` and `pickup` read the books back; `sweep
 `knowledge-onboard` switches the project's code index. Switching the index on makes the server
 read the project's repository: it copies and indexes the project's default branch, and serves it
 back to you through `session_knowledge`; switching it off purges the index. Nothing is sent from
-outside those calls, and the plugin has no hooks.
+outside those calls.
+
+The plugin has one hook, `UserPromptSubmit`, that names the Claude Code session after the topic
+`askme` states. `askme` writes the topic to a file `session-title` in the session's scratchpad
+directory; the hook (`hooks/session_title.py`, standard library only) reads only that file, writes
+only `session-title.applied` beside it (via a temporary sibling file), sends nothing anywhere, and sets the session title to
+`<repository>_<worktree> / <topic>` (the worktree name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
 `orchestrate` can download the merge judge's runner. The server mints a link that is good for 24
 hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
@@ -68,7 +74,9 @@ https://abt.nz/support.
 ## Machines that already have stubs
 
 If you installed the skills earlier as stubs in `~/.claude/skills/<name>/SKILL.md`, remove them
-when you install the plugin: with both, each skill loads twice.
+when you install the plugin: with both, each skill loads twice. The stubs answer also carries the
+session-title hook (the script and a `~/.claude/settings.json` entry); if you installed that too,
+remove the script and the entry as well, because the plugin wires the same hook itself.
 
 ## License
 

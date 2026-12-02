@@ -44,6 +44,8 @@ The task to settle: $ARGUMENTS
 ## Step 2: Say the topic of task in 2-4 words. Say how you understand the task
 - Briefly, in plain words: what is wanted and what the outcome would be
 - No file list, no plan, no solution; the operator corrects this first
+- The topic: 2-4 words in the operator's language, as said. Say it as plain text, and write it as one line to `<scratchpad>/session-title`, where `<scratchpad>` is the session's scratchpad directory that Claude Code names in its system prompt. The sessions hook names the session after it on the operator's next typed message (the remote view loses the plain-text line); without the hook the file does nothing. No scratchpad named -> skip the file, say the topic only
+- The restated understanding stays plain text, before the first question. No topic tag in `AskUserQuestion` questions
 - Then go straight to the first question; do not ask permission to ask
 
 ## Step 3: Ask, ONE question at a time
