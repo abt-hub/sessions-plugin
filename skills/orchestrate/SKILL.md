@@ -44,6 +44,18 @@ This window is an agent orchestrator. Do not touch other projects.
 - Stop and ask only when you cannot go on, or before an irreversible step (deleting data, force
   push, changes outside this repository)
 
+# Waits are foreground
+Every wait of the main session is foreground (the operator sees it busy): `ci_wait`,
+`deploy_watch`, the run find, the queue wait, the full gate (a Workflow or background Agent:
+"Ping while background work runs"). No `run_in_background` or background `Monitor`; no turn ends
+inside a wait. Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 600000`,
+`timeout 540` inside) until the result or the slot's bound; `session_git` waits: the `run_wait`
+series of "Waiting on a run"
+- A long process (full gate, deploy-watch script) starts DETACHED, files in the session dir:
+  `setsid nohup sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' > <n>.log 2>&1 &`; the chain
+  awaits `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only the waiter:
+  await again, NEVER restart
+
 # Agent models (state the model explicitly, never inherit yours)
 - haiku: code search, reading and summarising, running tests/linters/builds, "is the task still
   current", template edits
@@ -107,10 +119,9 @@ This window is an agent orchestrator. Do not touch other projects.
      what failed, the cause, the evidence lines, the next step, and fixes nothing. A fix goes
      through the normal implementation step; the trivial-task exception does not cover this
    - Agents run only the targeted checks of their change; each command fits the 10-minute tool
-     limit with room to spare
-   - The orchestrator runs the full gate as the slot says, with `run_in_background`, and does not
-     repeat it before it ends. `TMPDIR` of
-     agents and gate: under the session directory (rule 7)
+     limit
+   - The orchestrator runs the full gate as the slot says ("Waits are foreground"); not
+     repeated before it ends
 5. Correctness review (opus) when the change touches more than one module, a public API, data or
    concurrency: it gets the brief, the diff and the callers of the changed code; the answer is a
    list of problems or "no remarks"
@@ -191,20 +202,19 @@ Agents do not see this skill: pass these rules in the brief.
        "Group references" 2
      - `rollout`: its slot, after a green `deploy_watch`, under the same lease; with
        `merge_judge_block`: "Rollout"
-   - **Merge queue** (`lease`; no polling). Slot "Deploy target and lease": target and
-     term; "none": no lease, skip a-c and the release
-     a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the
-        slot (never the default: EXPIRED mid-merge; none in the slot: "Project rules"). `lea_`:
-        held, go on. `leq_`: queued, Monitor its `monitor`, no merge
-     b. The ONE frame. `granted`: `lease_take` again within 5 minutes. `holder_expired`: stop, tell
-        the operator the `lea_` id; on their word `lease_archive` + `lease_take` `queue: true` in
-        one `session_note`. `expired`: the take again. `dropped`: queue again or tell the
-        operator. `refused`, no frame: `session_read id=leq_… wait=50`, repeat
+   - **Merge queue** (`lease`; no polling). Slot "Deploy target and lease": target and term;
+     "none": no lease, skip a-c and the release
+     a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the slot (never the
+        default: EXPIRED mid-merge; none in the slot: "Project rules"). `lea_`: held, go on.
+        `leq_`: queued, no merge; ignore the answer's `monitor`
+     b. `session_read id=leq_… wait=50`, repeated, until `standing` is not `waiting`. `granted`:
+        `lease_take` again within 5 minutes. `holder_expired`: stop, tell the operator the `lea_`
+        id; on their word `lease_archive` + `lease_take` `queue: true` in one `session_note`.
+        `missed`, `lapsed`: queue again or tell the operator. `taken`, `withdrawn`: over
      c. Merge abandoned while queued: `lease_withdraw` `{id: leq_…}`
    - Between `lease_take` and `lease_release` no git, gh or `session_git` writes of your own beyond
-     the pipeline's steps, the slots and "Standing approval". A script or shell steps that can pass
-     10 minutes: `run_in_background` (a call killed mid deploy watch leaves the deploy unwatched),
-     no restart
+     the pipeline's steps, the slots and "Standing approval". A step that can pass 10 minutes:
+     "Waits are foreground"
    - **Outcomes**, when the last step ends or a step ends the run, and the slot "Deploy watch"
      (`rollout`: its slot) is silent; with no lease held, the same without the release. Under a
      standing approval a lease kept below is released only by "Declared rollback":
@@ -245,9 +255,9 @@ Agents do not see this skill: pass these rules in the brief.
      it and under which path." Run the full gate with `TMPDIR` under this directory too
    - At the end, before the report and the handoff, stop what the session left: every agent with no
      "finished" notification (`TaskStop` by id, NO exception: a delivered report does not mean it
-     ended); every background Bash task with no completion notification (`TaskStop` by id, except
-     a gate, merge or deploy the handoff must wait for); daemons and containers under the session
-     directory (detail: /handoff Step 2b). Delete nothing: `/handoff` deletes the session
+     ended); a stray background Bash task (`TaskStop` by id); daemons and containers under the
+     session directory (detail: /handoff Step 2b). A detached gate or deploy watch the handoff
+     awaits stays (pid, path in the report). Delete nothing: `/handoff` deletes the session
      directory and kept subdirectories by exact name; name their paths in the report
    - Never a glob over `/tmp` (`rm -rf /tmp/tmp.*`): it deletes a neighbouring gate's live files. A
      process not under the session directory is not yours: name it in the report (pid, path, start)
@@ -299,16 +309,13 @@ a menu marked `judge could not run` binds only once he said no to it.
 - After a manual deploy: a smoke check; on failure, a rollback
 
 # Ping while background work runs
-Claude Code compacts the session after 54 idle minutes at 200K+ tokens of context; background work
-counts as idle. A ping postpones the compaction.
-- Cover a `Workflow`, a background `Agent`, a finite background `Bash` step (full gate, merge,
-  deploy watch). An endless monitoring `Bash` loop gets NO ping; no ping for other idle time: let it
-  compact
-- Set it in the answer that starts the work or ends the turn with it running: `CronCreate`,
-  `recurring: false`, in 45
-  minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5: check them by the section
-  "Ping while background work runs" of orchestrate", from 1 of 5. Tasks waiting together share ONE
-  chain naming all ids
+Claude Code compacts the session after 54 idle minutes at 200K+ tokens of context, background work
+included; a ping postpones it.
+- Only for a `Workflow` and a background `Agent`, no other idle time
+- Set it in the answer that starts the work or ends the turn on it: `CronCreate`,
+  `recurring: false`, in 45 minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5:
+  check them by "Ping while background work runs" of orchestrate", from 1 of 5. Tasks waiting
+  together: ONE chain naming all ids
 - A ping came: one line; the ping deletes no files or directories (deleting the other waiting ping
   of the same `runId` stays allowed), and
   - Always run `df -i /tmp` and `find <session dir> -xdev | wc -l`; put both numbers in the line.
@@ -317,21 +324,16 @@ counts as idle. A ping postpones the compaction.
     - Workflow: find the run directory (`find ~/.claude/projects -maxdepth 5 -type d -name
       <runId>`). A file in it changed in the last 45 minutes: running. Else read its
       `journal.jsonl` (count `"type":"started"`, `"type":"result"`, `"type":"failed"`): `started`
-      equals `result` plus `failed`: finished, notification lost (one line, no new ping, delete the
-      other waiting ping of that `runId`); `started` greater: hung (emergency question, no new
-      ping); the log missing or unreadable: emergency question "the run log was not found, not
-      checked", no new ping
+      equals `result` plus `failed`: finished, notification lost; `started` greater: hung; the log
+      missing or unreadable: hung, with the question text "the run log was not found, not
+      checked"
     - Agent: the mtime of its output file (the path the launch result gave), and the `TaskOutput`
       state only where that tool exists. Unchanged for 45 minutes with no final result: hung
-    - Background Bash step: its task state where a tool gives it, else its output file AND whether
-      its process is alive. Finished, notification lost: one line and CONTINUE; still running:
-      ping N+1. Only an Agent (and a Workflow by its journal) is called hung, never a Bash step
   - Ping 5 of 5 (for every id) comes FIRST, before "running": set no new ping and ask the emergency
-    question; for a Workflow its text says the run takes longer than 4 hours and may be looping and
-    spending the limits
+    question; for a Workflow its text: over 4 hours, may be looping and spending the limits
   - Otherwise running: ping N+1 for the ids still running. Finished, notification lost: one line,
-    no new ping for that id, delete another waiting ping of the same `runId`; for an Agent or Bash
-    id CONTINUE with the next step. Agent or Workflow hung: no new ping, emergency question
+    no new ping for that id, delete the other waiting ping of that `runId`; an Agent: CONTINUE.
+    Agent or Workflow hung: no new ping, emergency question
 - A completion notification came and no other id of the chain runs: `CronList`, `CronDelete` the
   ping
 - A ping cannot stop a hung run: the operator decides. The ping is the main model's own move (an

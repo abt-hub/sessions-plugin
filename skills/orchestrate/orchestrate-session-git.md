@@ -21,18 +21,13 @@ background script of yours. At most 3 rebases in one run of the pipeline, across
 - `publish`: step 7, then "Group references" 2 of orchestrate
 - `rollout`: as in rule 2
 - **Waiting on a run.** `ref=<PR head branch>` (checks), `ref=<merge_sha>` (run find),
-  `run_id=<deploy run>` (deploy). A bound runs from the start of its wait, across re-subscribes and
-  fallbacks
-  - `session_git action=run_subscribe`. `final` true: read the runs. Else `Monitor` at once with the
-    answer's `monitor` object (`Monitor({ws:{url}, description, timeout_ms: 1800000})`),
-    `timeout_ms` cut to the time left; nothing that needs the result meanwhile. Timed out:
-    `TaskStop`, `run_status` once, apply the bound's outcome
-  - One frame, then the socket closes: `final` = read `run_status` (and `pr_status`); `expired` =
-    subscribe again; `refused` = `run_wait`; no frame = `run_status`, not final: subscribe again.
-    The URL is a one-time alarm: never in a note, document or the books
-  - No watch for the run find (it waits for a row to APPEAR) or the `mergeable` wait. `run_wait`
-    series (about 50 s each) where `Monitor` is missing, in every agent inside a Workflow or Agent,
-    after a `run_subscribe` error or `refused`, after two watches closed with no frame
+  `run_id=<deploy run>` (deploy). A bound runs from the start of its wait, across all its calls
+  - A series of `session_git action=run_wait` calls in the FOREGROUND (about 50 s each, back to
+    back, no turn ends between; "Waits are foreground" of orchestrate), in the main session and in
+    every agent alike. No `run_subscribe`, no `Monitor`, no background call
+  - Final: read `run_status` (and `pr_status`). At the bound: `run_status` once; final: as above;
+    else the bound's outcome. The run find (waits for a row to APPEAR) and the `mergeable` wait
+    are the same series
   - Retry on `git_server_unavailable`, a failed call, a dropped connection or a 502 (a deploy
     restarts the server); `pr_status` before `pr_merge`; under a standing approval also
     its check, as after `git_outcome_unknown` (step 3)

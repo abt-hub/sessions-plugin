@@ -47,15 +47,18 @@ Yours AND your agents'. Remove only what you can SHOW is yours and abandoned; no
 - Agents and background tasks: `TaskStop` by id every agent (Agent tool or inside a Workflow) and
   every background task (`run_in_background`) of this session with no "finished" notification;
   "report delivered" or "waiting on its own background work" does not mean gone. Exception:
-  a background gate, merge or deploy the handoff should wait for. "No task found" = already ended
+  a gate, merge or deploy the handoff should wait for (a detached process of orchestrate's
+  foreground wait: not stopped, awaited). "No task found" = already ended
 - Cron: `CronList`, then `CronDelete` by id for your own pending jobs
 - Processes: the session's when the command line (`ps -eo pid,ppid,lstart,args`, filtered with
   `grep -F` on the exact session-directory path plus `/`) has a data dir, socket or working path
   under it. The session directory is the `orchestrate` one, else the session's scratchpad, else
   your own `mktemp -d`. Stop by its own stop command or exact pid after checking nothing is
-  connected to it; never `pkill`/`pgrep -f` by pattern (it matches a neighbour's gate and your
-  shell). An orphan (parent pid 1) NOT under that directory is not provably yours:
-  `upstream_note` with pid, path, start time
+  connected to it; exception: a detached gate or deploy watch of orchestrate's foreground wait
+  (its `.pid`, `.rc`, `.log` in the session directory) is awaited, not stopped; never
+  `pkill`/`pgrep -f` by pattern (it matches a neighbour's gate and your shell). An orphan (parent
+  pid 1) NOT under that directory is not provably yours: `upstream_note` with pid, path, start
+  time
 - Containers: `docker ps` beside the ps check; yours only when `docker inspect` shows the session
   directory's path in mounts, name or arguments, and only those are stopped. Others:
   `upstream_note` with id, image, start time. No docker: one line, move on
