@@ -51,9 +51,9 @@ inside a wait. Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 6000
 `timeout 540` inside) until the result or the slot's bound; `session_git` waits: the `run_wait`
 series of "Waiting on a run"
 - A long process (full gate, deploy-watch script) starts DETACHED, files in the session dir:
-  `setsid nohup sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' > <n>.log 2>&1 &`; the chain
-  awaits `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only the waiter:
-  await again, NEVER restart
+  `setsid sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' < /dev/null > <n>.log 2>&1 &`;
+  the chain awaits `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only
+  the waiter: await again, NEVER restart
 
 # Agent models (state the model explicitly, never inherit yours)
 - haiku: code search, reading and summarising, running tests/linters/builds, "is the task still
