@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: Reorient at the start of a fresh session — ONE read-only `session_pickup` call against the sessions MCP server returns the project, the build that answered, git state, an INDEX of the open ledger (this project's items and the requests another project filed against it, at most 10 rows each, most urgent first), the held deploy leases, the active invariants (every one a pointer row), the sibling worktrees that wrote recently and `read_mark`. An INDEX ROW means the record is in the books WHOLE — its text comes only from `session_read` and the row's `led_`, `inv_`, `doc_` or `att_` id, with the documents named on the ledger rows. The handoff and the chronicle are NOT in it — `session_read` reads them on demand. Turn that into where you left off / what is live / pending / do-not-touch / first step, and run the project's own `session-snapshot.sh` when it keeps one, because these books are HISTORY and no read of them is the live picture. Use after /clear or at the start of any session; safe to repeat after a compaction.
+description: Reorient at the start of a fresh session — ONE read-only `session_pickup` call (the one exception: a guarded move onto a fresh `origin/main`, only when nothing can be lost) against the sessions MCP server returns the project, the build that answered, git state, an INDEX of the open ledger (this project's items and the requests another project filed against it, at most 10 rows each, most urgent first), the held deploy leases, the active invariants (every one a pointer row), the sibling worktrees that wrote recently and `read_mark`. An INDEX ROW means the record is in the books WHOLE — its text comes only from `session_read` and the row's `led_`, `inv_`, `doc_` or `att_` id, with the documents named on the ledger rows. The handoff and the chronicle are NOT in it — `session_read` reads them on demand. Turn that into where you left off / what is live / pending / do-not-touch / first step, and run the project's own `session-snapshot.sh` when it keeps one, because these books are HISTORY and no read of them is the live picture. Use after /clear or at the start of any session; safe to repeat after a compaction.
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
@@ -67,6 +67,20 @@ description: Reorient at the start of a fresh session — ONE read-only `session
   contents of the live sections; `section=<name>` reads one section alone
 - Open a document only when the work IS its plan
 - `session_read what=document` and `what=invariant` are refused
+
+## Step 4b: Bring the checkout onto a fresh origin/main
+- Runs after Step 2, before Step 5, so the snapshot shows the moved state. The ONE place the Step 1 "Do NOT run `git`" and the Don't list's "Do NOT /clear, commit, push or rebuild" are relaxed: only the git commands below, nothing else
+- `git fetch origin main`; failed -> move nothing, ONE line in `## Live now`
+- Dirty = any staged, unstaged or UNTRACKED change (`git status --porcelain` non-empty) -> move nothing
+- Linked worktree (`git rev-parse --git-dir` != `--git-common-dir`), clean:
+  - HEAD contained in `origin/main` (`git merge-base --is-ancestor HEAD origin/main`), detached OR on a branch (no own commits, e.g. a fresh branch) -> `git checkout --detach origin/main`, any branch LEFT in place
+  - detached with own commits (not contained) -> no move
+  - on a working branch with own commits not in `origin/main`: `session_git action=pr_status number=<n>`; no lookup by branch: find `<n>` with `git ls-remote origin 'refs/pull/*/head'` matching HEAD's sha; `merged: true` -> `git checkout --detach origin/main`, the local branch is LEFT in place, never deleted
+  - not merged, no PR found, own unmerged commits, `session_git` absent or silent -> no move
+- Main checkout (not a linked worktree) on `main`, clean -> `git merge --ff-only origin/main`
+- Every other case (dirty, another branch in the main checkout, ff impossible) -> move nothing
+- Outcome into `## Live now`: `moved to <short sha>`, or `N commits behind main, not moved: <reason>`
+- Safe to repeat after a compaction: a branch with work in it is never moved
 
 ## Step 5: Run the project's snapshot
 - The books give HISTORY; the snapshot gives NOW
