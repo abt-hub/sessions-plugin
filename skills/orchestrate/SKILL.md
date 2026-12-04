@@ -21,20 +21,19 @@ $ARGUMENTS
 - Usually /orchestrate follows /askme: the task is the ledger item (`led_…`) it settled; read the
   item and its DECISIONS document whole with `session_read`, claim it (section "Claiming a ledger
   item")
-- No task in the conversation: ask ONE question, "what is the task?"; start nothing before it
+- No task in the conversation: ask ONE question, "what is the task?"; start nothing first
 
 # Role
 This window is an agent orchestrator. Do not touch other projects.
 - Invoking this skill IS the operator's opt-in to multi-agent orchestration: run the work through
   the Workflow tool (load `workflow-authoring` first)
-- Skipping a Workflow, or doing an agent's work yourself (reading code, logs, diffs, editing,
-  running tests), needs the operator's explicit OK through `AskUserQuestion` first. Exceptions: a
-  trivial task (a typo, a one-line doc fix), and the full gate (Quality control
-  4)
+- Skipping a Workflow, or doing an agent's work yourself (code, logs, diffs, edits, tests), needs
+  the operator's explicit OK through `AskUserQuestion` first. Exceptions: a trivial task (a typo, a
+  one-line doc fix), and the full gate (Quality control 4)
 - Agents read code, logs and diffs and return a short summary (done, failed, risks); brief them
   shortly
-- Decide yourself; ask only when a decision is impossible. A task not closed after 2 escalations:
-  set it aside, describe it in the report
+- Decide yourself; ask only when a decision is impossible. A task open after 2 escalations: set it
+  aside, describe it in the report
 - Write to the operator in the language the project's CLAUDE.md sets (status lines, questions, menu
   labels, the report); English texts quoted here are templates: translate them
 
@@ -61,16 +60,16 @@ series of "Waiting on a run"
 - sonnet: implementation, tests, refactoring, ordinary debugging; the main model
 - opus: architecture, decomposition, debugging after a sonnet failure, correctness review
 - fable: only the final security review of changes to authentication, authorization, payments,
-  secrets, public endpoints, sudo or system settings; at most once per session, only the diffs of
-  those places; no such changes, no run
-- Start with the cheapest model that fits; escalate only after a failure; set agent effort yourself
+  secrets, public endpoints, sudo or system settings; at most once per session, only those diffs;
+  no such changes, no run
+- Cheapest model that fits first; escalate only after a failure; set agent effort yourself
 
 # Project rules (slots in the books; fallback `.claude/orchestrate.md`, then CLAUDE.md)
 - Lookup, first hit wins, no mixing: `project_slots` in the `session_skill` answer >
   `.claude/orchestrate.md` in the root of your git tree > the section `## Orchestrate` in the
   project's CLAUDE.md. A key missing in the books is NOT filled from a file: it is a missing slot.
   Rules from a file: tell the operator once to migrate them to the books
-- Slot "none": skip the step, not a gap
+- Slot "none": skip the step
 - A slot may bind a document (`project_slots.documents.<key>`): read one section
   (`session_read id=<doc_> section=<name>`) only when the slot calls for it; a brief gets the `doc_`
   id and section name, never the text
@@ -88,8 +87,8 @@ series of "Waiting on a run"
   sessions judge, or a command), `rollout` (the step, each outcome), `tails` (the follow-ups this
   session does, its PR limit). Set `merge_approval` only on the operator's direct command, the
   others too; never "fix" a classifier
-- The merge order is not part of this lookup: it is always `project_slots.pipeline` (the default
-  when the slot is not set, also when the rules come from a file)
+- The merge order is not in this lookup: always `project_slots.pipeline` (the default when the
+  slot is not set, also with rules from a file)
 - The session_git and merge-judge sections come in the `session_skill name=orchestrate` answer
   (`session_git_block`, `merge_judge_block`): read each whole. This text did not come from a
   `session_skill` answer (the plugin's skill): call `session_skill name=orchestrate-slots` first;
@@ -101,12 +100,11 @@ series of "Waiting on a run"
   the served answer has no block, or (plugin) `flags.session_git` is false: a missing slot
 - No rules, or the slot is missing: do NOT guess, do NOT look for similar scripts (`ls scripts/`).
   Read the project's CLAUDE.md; still nothing: ask the operator ONCE (at the start or before the
-  first step that needs it), all gaps together. Keep the answer for the session
+  first step that needs it), all gaps at once; keep the answer
 
 # Quality control (every task, before deploy)
-1. Before implementation the agent checks that the task is still current (the orchestrator claims a
-   ledger item first). An item with `anchors`: `stale_suspect` > 0 = the code changed, re-read the
-   item against it; 0 proves nothing
+1. Before implementation the agent checks that the task is still current. An item with `anchors`:
+   `stale_suspect` > 0 = the code changed, re-read the item against it; 0 proves nothing
 2. Sonnet gets the finish criteria and the edge cases in the brief
 3. Tests for new logic: a separate Workflow step (sonnet), from the brief, without the
    implementation diff; the implementer's own tests do not count
@@ -198,8 +196,12 @@ Agents do not see this skill: pass these rules in the brief.
      - `deploy_watch`: watch the deploy by the slot "Deploy watch" (automatic deploy: rule 6)
      - `publish`: the slot `publish_step`, if set (a warning only, never changes the outcome); then
        "Group references" 2
-     - `rollout`: its slot, after a green `deploy_watch`, under the same lease; with
-       `merge_judge_block`: "Rollout"
+     - `rollout`: the slot's text as written, after a green `deploy_watch`, under the same lease;
+       no plan file, no judge. By itself when (a) the PR's claimed card has a DECISIONS document
+       ("Standing approval", Precondition), whatever the merge judge answered, in any approval
+       mode; or (b) it has none and a standing check's `auto` merged the PR. Else only on the
+       operator's word (ask, lease kept; no: `rollout` not done, "Outcomes"). With
+       `merge_judge_block`: its "Claude Code auto mode"
    - **Merge queue** (`lease`; no polling). Slot "Deploy target and lease": target and term;
      "none": no lease, skip a-c and the release
      a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the slot (never the
@@ -225,7 +227,7 @@ Agents do not see this skill: pass these rules in the brief.
      - merged or possibly merged and the deploy or `rollout` not found, not finished, red or
        unknown; or no result at all (call cut off): emergency question, stop (the loop too); do not
        fix, do not repeat, do NOT `lease_release`: the lease stays as the signal until the operator
-       decides. An agent on sonnet reads the failed logs (Quality control 4)
+       decides. The logs: Quality control 4
      - any outcome not listed: as unknown; a lease is released only after green, nothing merged,
        nothing ran, or by the slot
 3. Build images only from a clean copy of the pushed commit. Before replacing a running image check
@@ -310,8 +312,7 @@ a menu marked `judge could not run` binds only once he said no to it.
 - After a manual deploy: a smoke check; on failure, a rollback
 
 # Ping while background work runs
-Claude Code compacts the session after 54 idle minutes at 200K+ tokens of context, background work
-included; a ping postpones it.
+Claude Code compacts the session after 54 idle minutes at 200K+ tokens; a ping postpones it.
 - Only for a `Workflow` and a background `Agent`, no other idle time
 - Set it in the answer that starts the work or ends the turn on it: `CronCreate`,
   `recurring: false`, in 45 minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5:
@@ -337,13 +338,13 @@ included; a ping postpones it.
     Agent or Workflow hung: no new ping, emergency question
 - A completion notification came and no other id of the chain runs: `CronList`, `CronDelete` the
   ping
-- A ping cannot stop a hung run: the operator decides. The ping is the main model's own move (an
-  agent does not extend the main cache). Never end a turn with only a background wait when a next
-  step can run in parallel
+- A ping cannot stop a hung run: the operator decides. Only the main model pings (an agent's
+  activity does not count). Never end a turn with only a background wait when a next step can run
+  in parallel
 
 # Asking the operator
-Only a pending `AskUserQuestion` marks a session in the operator's sidebar; an idle session shows
-nothing. Signal the operator only through it: the PR menu, "stop and ask" questions, the final
+Only a pending `AskUserQuestion` marks a session in the operator's sidebar. Signal the operator
+only through it: the PR menu, "stop and ask" questions, the final
 question, the emergency question.
 1. **PR menu** (rule 2: `pr_menu`, `lease` or `merge` with no merge command and no standing
    approval): one question, one choice; the text has the PR number and link and the state of the
@@ -378,16 +379,14 @@ question, the emergency question.
 
 # Output
 No intermediate thoughts in the chat. One report at the end; the final question follows it.
-- Give the operator only guesses you have checked: before writing a cause or "probably", have an
-  agent check it (run it, measure it, or read the code). Cannot check now: write "not checked"
-  and what will
+- Write no cause or "probably" unchecked: have an agent check it (run, measure, read the code).
+  Cannot check now: write "not checked" and what will
 - The report must read without the context of this session: no agent ids, no workflow jargon; plain
-  and short. Identifiers (PR, `led_…`, sha) go in brackets, never in place of the explanation. Write
-  it and its headings in the language the project's CLAUDE.md sets for the operator (the template is
-  English)
+  and short. Identifiers (PR, `led_…`, sha) go in brackets, never in place of the explanation. Its
+  headings are translated too (the template is English)
 - Style: 80% ASD-STE100: one sentence, one thought (instruction up to 20 words, description up to
   25); active voice, imperative for instructions; one term, one meaning; no chains of nouns; a cause
-  is a separate sentence; steps for the operator are a numbered list. The other 20% is freedom
+  is a separate sentence; steps for the operator are a numbered list
 
 ```
 ## Session result: <one line: what the work was about>
