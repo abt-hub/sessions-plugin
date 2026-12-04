@@ -23,12 +23,25 @@ background script of yours. At most 3 rebases in one run of the pipeline, across
 - `rollout`: as in rule 2
 - **Waiting on a run.** `ref=<PR head branch>` (checks), `ref=<merge_sha>` (run find),
   `run_id=<deploy run>` (deploy). A bound runs from the start of its wait, across all its calls
-  - A series of `session_git action=run_wait` calls in the FOREGROUND (about 50 s each, back to
-    back, no turn ends between; "Waits are foreground" of orchestrate), in the main session and in
-    every agent alike. No `run_subscribe`, no `Monitor`, no background call
-  - Final: read `run_status` (and `pr_status`). At the bound: `run_status` once; final: as above;
-    else the bound's outcome. The run find (waits for a row to APPEAR) and the `mergeable` wait
-    are the same series
+  - First `session_git action=run_subscribe ref|run_id`. `final: true`: done, read `run_status`
+    (and `pr_status`). Else run its `wait_command.command` in the FOREGROUND as ONE Bash call
+    (`timeout: 600000`; "Waits are foreground" of orchestrate), in the main session and in every
+    agent alike. The line it prints: `final`: read `run_status` (and `pr_status`); anything else
+    (`expired`, `refused` `used` or `expired`, `closed`, `still_waiting`, `no_frame`,
+    `connect_failed`, a cut call): `run_subscribe` again with the same `ref` or `run_id`, run the
+    NEW command (the URL is one-time). Less than a link left in the bound: lower `--timeout 560`
+    in the command to the seconds left. No background call
+  - Fallback (`run_events_unavailable`, no python3, a `refused` with a bridge reason, two
+    `connect_failed` in a row): a series of `session_git action=run_wait` calls in the
+    FOREGROUND (about 50 s each, back to back, no turn ends between). `run_wait` is never refused
+    for capacity or for another call's repository lock: `wait.held: false` (answered at once, held
+    no wait) or `runs: null` means call again, but FIRST pause `wait.retry_after_s` seconds in the
+    foreground (`timeout 10 tail -f /dev/null; true`; a bare `sleep` is blocked), never straight
+    away: an answer at once, re-called at once, is a tight loop of MCP and git server reads. On
+    `held: false`, `run_subscribe`'s `wait_command` (holds no place) is the better wait
+  - At the bound: `run_status` once; final: as above; else the bound's outcome. The run find
+    (waits for a row to APPEAR) and the `mergeable` wait are the `run_wait`/`run_status`/
+    `pr_status` series: the socket tells only `final`
   - Retry on `git_server_unavailable`, a failed call, a dropped connection or a 502 (a deploy
     restarts the server); `pr_status` before `pr_merge`; under a standing approval also
     its check, as after `git_outcome_unknown` (step 3)
@@ -58,7 +71,7 @@ background script of yours. At most 3 rebases in one run of the pipeline, across
 4. Write `merge_sha` (and the run id) in status lines and the `lease_release` note at once
 5. `run_wait ref=<merge_sha>` (or `run_status`) within `run_find_wait_minutes` until a row's
    `workflow` equals `deploy_workflow`; ignore others. None: "merged, deploy not found"
-6. Wait on `run_id` within `deploy_wait_minutes`: `success` green; `waiting`, `pending`,
+6. Wait on `run_id` within `deploy_wait_minutes`, by `run_subscribe run_id` (see above): `success` green; `waiting`, `pending`,
    `requested`, `blocked`, `queued`, `in_progress`, `running` keep waiting; other final red; not
    final at the bound "did not finish"
 7. `publish_step`, if any: a warning only, never changes the outcome

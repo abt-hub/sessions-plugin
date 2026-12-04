@@ -47,8 +47,8 @@ Every wait of the main session is foreground: `ci_wait`,
 `deploy_watch`, the run find, the queue wait, the full gate (a Workflow or background Agent:
 "Ping while background work runs"). No `run_in_background` or background `Monitor`; no turn ends
 inside a wait. Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 600000`,
-`timeout 540` inside) until the result or the slot's bound; `session_git` waits: the `run_wait`
-series of "Waiting on a run"
+`timeout 540` inside) until the result or the slot's bound; `session_git` and queue waits:
+"Waiting on a run", "Merge queue"
 - A long process (full gate, deploy-watch script) starts DETACHED, files in the session dir:
   `setsid sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' < /dev/null > <n>.log 2>&1 &`;
   the chain awaits `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only
@@ -206,11 +206,11 @@ Agents do not see this skill: pass these rules in the brief.
      "none": no lease, skip a-c and the release
      a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the slot (never the
         default: EXPIRED mid-merge; none in the slot: "Project rules"). `lea_`: held, go on.
-        `leq_`: queued, no merge; ignore the answer's `monitor`
-     b. `session_read id=leq_… wait=50`, repeated, until `standing` is not `waiting`. `granted`:
-        `lease_take` again within 5 minutes. `holder_expired`: stop, tell the operator the `lea_`
-        id; on their word `lease_archive` + `lease_take` `queue: true` in one `session_note`.
-        `missed`, `lapsed`: queue again or tell the operator. `taken`, `withdrawn`: over
+        `leq_`: queued, no merge; run its `wait_command` as ONE foreground Bash (`timeout: 600000`)
+     b. Line: `granted`: `lease_take` again in 5 minutes. `holder_expired`: stop, tell the
+        operator the `lea_` id; archive on their word. `dropped`: `missed`, `lapsed` queue
+        again or ask; `taken`, `withdrawn` over. Else, or a cut call: step a again. No python3 or
+        2 `connect_failed`: `session_read id=leq_… wait=50`, repeated, `retry_after_s` apart
      c. Merge abandoned while queued: `lease_withdraw` `{id: leq_…}`
    - Between `lease_take` and `lease_release` no git, gh or `session_git` writes of your own beyond
      the pipeline's steps, the slots and "Standing approval"
@@ -318,8 +318,7 @@ Claude Code compacts the session after 54 idle minutes at 200K+ tokens; a ping p
   `recurring: false`, in 45 minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5:
   check them by "Ping while background work runs" of orchestrate", from 1 of 5. Tasks waiting
   together: ONE chain naming all ids
-- A ping came: one line; the ping deletes no files or directories (deleting the other waiting ping
-  of the same `runId` stays allowed), and
+- A ping came: one line; the ping deletes no files or directories (a sibling ping may go), and
   - Always run `df -i /tmp` and `find <session dir> -xdev | wc -l`; put both numbers in the line.
     `/tmp` at 80% or more: emergency question with both numbers, action first
   - Check each id by its kind:

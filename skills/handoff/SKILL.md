@@ -268,7 +268,7 @@ question to the operator
   carries a plain take of a target you have not just seen free
 - `queue: true` (+ `queue_minutes` 1..1440, default 120) waits in the target's FIFO queue instead:
   free target -> you hold it; busy -> the row's `id` is a `leq_`, with `queue`, `subscription` and
-  `monitor`. NEVER queue at the end of a session: nobody is left to hold the Monitor, and a queue
+  `wait_command`. NEVER queue at the end of a session: nobody is left to run the wait, and a queue
   entry is not a handoff. Queue in a `session_note` mid-session (orchestrate does)
 - `lease_withdraw[]` `{id: leq_…, note?}` leaves the queue (yours, or one found abandoned;
   attributed). `id: null` -> matched nothing (unknown or already ended)
