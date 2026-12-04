@@ -164,6 +164,12 @@ Agents do not see this skill: pass these rules in the brief.
    touch the deploy server's main checkout, only the deploy script moves it.
    The local main checkout of this repository is only for `git pull --ff-only` (ExitWorktree keep,
    pull, EnterWorktree)
+   - Name a NEW branch `<worktree>/<subject>`: `<subject>` a short kebab-case slug, `<worktree>`
+     the basename of `git rev-parse --show-toplevel` of the SESSION's tree, verbatim. Give agents
+     the full name in the brief
+   - Rename an unpushed auto-named branch with `git branch -m` before the push
+   - Never push a branch named `<worktree>`; one exists: delete it if merged, else stop and report
+   - Never rename a branch already pushed or with an open PR
 2. Into main only through a PR (`gh pr create`, or `session_git action=pr_create` on the sessions
    git server). Never `git push` to main
    - Merge ONLY on a direct command of the operator for THIS PR ("merge", «мержи», «сливай»); an
@@ -183,8 +189,7 @@ Agents do not see this skill: pass these rules in the brief.
      - `pr_menu`: no menu when the standing check approves; else the PR menu ("Asking the operator"
        1). Shadow (`per_pr`, classifier `builtin`): first run the judge per `merge_judge_block`, log
        it `shadow`; the menu is shown always, the answer never changes it. "Not now": stop; no
-       lease, nothing merged or awaited. "Merge": the next step (the command stays valid while you
-       wait)
+       lease, nothing merged or awaited. "Merge": the next step
      - `lease`: the merge queue, a-c below
      - `update`: bring the branch up to date with the default branch by the slot "Merge". A
        conflict = "nothing merged"
@@ -246,13 +251,13 @@ Agents do not see this skill: pass these rules in the brief.
      add ~60: a longer path makes socket tests skip and the check goes green silently; use the
      session scratchpad only if no daemon or its path plus ~60 bytes fits
    - Name agent subdirectories short (`a1`, `a2`). Copy this clause VERBATIM into every agent brief,
-     filling in only the placeholders <session dir> and <agent name>; never paraphrase or shorten it
-     (a paraphrase once made an agent delete the session directory): "in every command set `TMPDIR`
-     to your own subdirectory <session dir>/<agent name> (environment variables do not persist
-     between Bash calls); leave nothing outside it. Never delete <session dir> itself or any sibling
-     subdirectory. The file `.orchestrate-session` marks the session: a directory holding that
-     marker is never deleted by you. Before you finish, stop everything you started from your
-     subdirectory (its stop command or pid), then delete only <session dir>/<agent name>, by this
+     filling in only the placeholders <session dir> and <agent name>; never paraphrase or shorten
+     it: "in every command set `TMPDIR` to your own subdirectory <session dir>/<agent name>
+     (environment variables do not persist between Bash calls); leave nothing outside it. Never
+     delete <session dir> itself or any sibling subdirectory. The file `.orchestrate-session`
+     marks the session: a directory holding that marker is never deleted by you. Before you
+     finish, stop everything you started from your subdirectory (its stop command or pid), then
+     delete only <session dir>/<agent name>, by this
      exact path: `rm -rf -- <session dir>/<agent name>` - ONLY when your check is green (also when
      no check ran). When your check failed, keep the subdirectory and say in your report that you
      kept it and under which path." Run the full gate with `TMPDIR` under this directory too
@@ -312,7 +317,6 @@ a menu marked `judge could not run` binds only once he said no to it.
 - After a manual deploy: a smoke check; on failure, a rollback
 
 # Ping while background work runs
-Claude Code compacts the session after 54 idle minutes at 200K+ tokens; a ping postpones it.
 - Only for a `Workflow` and a background `Agent`, no other idle time
 - Set it in the answer that starts the work or ends the turn on it: `CronCreate`,
   `recurring: false`, in 45 minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5:
@@ -337,7 +341,7 @@ Claude Code compacts the session after 54 idle minutes at 200K+ tokens; a ping p
     Agent or Workflow hung: no new ping, emergency question
 - A completion notification came and no other id of the chain runs: `CronList`, `CronDelete` the
   ping
-- A ping cannot stop a hung run: the operator decides. Only the main model pings (an agent's
+- Only the main model pings (an agent's
   activity does not count). Never end a turn with only a background wait when a next step can run
   in parallel
 
@@ -353,8 +357,8 @@ question, the emergency question.
    - "Merge" = the command to merge THIS PR as soon as the pipeline reaches merge (after its CI is
      green when it waits for CI); no second menu after green. The word «мержи» in chat,
      unprompted, is the same command
-   - An "Other" text is NOT a merge command unless it has an explicit merge word ("merge", «мержи»,
-     «сливай») about this PR. Do what it asks; ask the menu again when the PR is ready
+   - An "Other" text is NOT a merge command unless it has an explicit merge word (rule 2) about
+     this PR. Do what it asks; ask the menu again when the PR is ready
 2. **Final question**: the LAST action of a finished run, after the report and the cleanup (rule 7),
    with no agents or background tasks running (a gate, merge or deploy kept for the handoff: wait
    for it)
@@ -363,8 +367,7 @@ question, the emergency question.
      recommended first, `stop` last (ends the turn); one choice
    - A picked option runs at once, then a new final question; `handoff` only when nothing else
      remains. A plain message = "Other"
-   - After "not now": report and cleanup, no final question. After "merge": the whole pipeline, then
-     report, cleanup, the final question
+   - After "not now": report and cleanup, no final question.
    - A completed standing run (precondition met, a new read: `standing`, not ended, every claimed
      card done, no PR set aside or through the PR menu): report, cleanup, /handoff, no question
    - Not for a `/ledger-loop` run; with `AskUserQuestion` unavailable the run ends with the report
@@ -381,11 +384,10 @@ No intermediate thoughts in the chat. One report at the end; the final question 
 - Write no cause or "probably" unchecked: have an agent check it (run, measure, read the code).
   Cannot check now: write "not checked" and what will
 - The report must read without the context of this session: no agent ids, no workflow jargon; plain
-  and short. Identifiers (PR, `led_…`, sha) go in brackets, never in place of the explanation. Its
-  headings are translated too (the template is English)
-- Style: 80% ASD-STE100: one sentence, one thought (instruction up to 20 words, description up to
-  25); active voice, imperative for instructions; one term, one meaning; no chains of nouns; a cause
-  is a separate sentence; steps for the operator are a numbered list
+  and short. Identifiers (PR, `led_…`, sha) go in brackets, never in place of the explanation.
+- Style: 80% ASD-STE100: one sentence, one thought; active voice, imperative for instructions;
+  one term, one meaning; no chains of nouns; a cause is a separate sentence; steps for the
+  operator are a numbered list
 
 ```
 ## Session result: <one line: what the work was about>
