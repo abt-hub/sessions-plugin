@@ -135,6 +135,10 @@ question to the operator
 - Correcting an earlier entry -> a new entry with `corrects_id`; history is never edited
 
 ### `ledger_open[]` / `ledger_close[]`
+- Before every item in `ledger_open[]`: duplicate check, 2-4 short natural-language queries on its
+  text, `session_search mode=hybrid project=<own> include_ledger=true ledger_state=open`
+  (`dense.status` not `complete` / `partial`: literal token queries; say so). An open card about
+  the same thing -> `ledger_amend[]` it, open nothing
 - Open every "what was NOT done" item with no card: `text`, `priority`. A loose end of an
   existing card's own outcome is a `Remaining:` amend of that card, not a new item. Never re-open
   an item that is only reworded: amend it
@@ -153,6 +157,9 @@ question to the operator
   sent to them. `resolution` stays internal. On any other item `reply_to_requester` is refused
 - A merge of two items is amending one onto the other's wording and closing the OTHER in the same
   call (two open items may not carry one text)
+- Closing an `UMBRELLA —` card: prune its list via the operator (nobody present: leave it open);
+  drop a card with a live foreign claim; then close it and every `led_…` it lists in the same
+  call, each `resolution` naming the umbrella
 
 ### `ledger_claim[]` / `ledger_release[]` — advisory marks on the ITEM
 - A claim reserves nothing and refuses nobody: it says "I am on `led_…`". Use the `led_` id (`text`
@@ -170,11 +177,13 @@ question to the operator
 - DONE = merged AND rolled out AND verified, as the card or its DECISIONS ask -> `ledger_close[]`
   with `resolution`. A merged PR with rollout, verification or a promised follow-up pending is
   NOT done
+- DONE also closes every `led_…` the DECISIONS mark closed by this task, same call, `resolution`
+  naming the task card
 - Every session: record every loose end (merged but not rolled out, unverified deploy, promised
   follow-up PR, a bug found on the way, commits or PRs with no card) by ownership:
   - the card's OWN outcome -> `ledger_amend[]` of the card with `edits` (`old` = a sentence that
     occurs once, `new` = the same plus a line starting `Remaining:`); the card stays open
-  - not the card's, or no card -> `ledger_open[]`
+  - not the card's, or no card -> `ledger_open[]` (after the duplicate check above)
   - another project's -> `ledger_request[]`
 - A claimed item not done -> also `ledger_release[]` it by `led_` id, with the reason (what is
   left, why the work stopped) in the report to the operator and in `next_start`. Applies to an

@@ -41,8 +41,21 @@ The task to settle: $ARGUMENTS
 - A card of another project, or a replaced closed card, is not claimed here; a replaced card becomes a task with no card, claimed by text in Step 5
 - Do not read code to invent questions; Step 3 reads it only for a question in hand
 
+### Lookup in the books (mandatory, before the first Step 3 question)
+- Compose 2-4 short natural-language queries from the task text (never the raw task text; over
+  8192 bytes is refused). Each query runs twice, `project=<this project's name>`:
+  - `session_search query=<q> mode=hybrid include_ledger=true ledger_state=open include_documents=true`
+  - `session_search query=<q> mode=hybrid include_ledger=true ledger_state=closed`
+- `session_read` each relevant hit whole: closed and open cards, `DECISIONS — …` documents
+- Sort the findings:
+  - settled: a closed card or a DECISIONS document that already answers part of the task
+  - related OPEN cards the task closes, affects or makes stale (not the card being settled)
+- `dense.status` not `complete` / `partial`: repeat with literal token queries (`mode=literal`,
+  one word or phrase each); tell the operator the lookup ran on words only
+
 ## Step 2: Say the topic of task in 2-4 words. Say how you understand the task
 - Briefly, in plain words: what is wanted and what the outcome would be
+- Add the findings: "found `led_…`: settled X; also closable / affected / stale: `led_…`?"; none -> say none
 - No file list, no plan, no solution; the operator corrects this first
 - The topic: 2-4 words in the operator's language, as said. Say it as plain text, and write it as one line to `<scratchpad>/session-title`, where `<scratchpad>` is the session's scratchpad directory that Claude Code names in its system prompt. The sessions hook names the session after it on the operator's next typed message (the remote view loses the plain-text line); without the hook the file does nothing. No scratchpad named -> skip the file, say the topic only
 - The restated understanding stays plain text, before the first question. No topic tag in `AskUserQuestion` questions
@@ -52,6 +65,7 @@ The task to settle: $ARGUMENTS
 - ONE question per call, the next only after the answer: an answer can remove a question or create one
 - Only about THIS task: what it should do, what is in and out, what to do when two things conflict, what counts as done. Not the process, not taste the project's style settles
 - Never ask what the code or the books answer: look it up first, then at most say what you found
+- One question per related OPEN card from the lookup: the task closes it, affects it, or leaves it
 - A question must be understandable on its own: say in plain words what is decided and what each option changes. When it is about text, show that text first, in the operator's language
 - Options -> a menu via `AskUserQuestion`: one question per call, one choice, 2-4 options, the recommended option FIRST with `(Recommended)` at the end of its label, a short `header`, all in the operator's language. `Other` free text stands as given
 - No sensible option -> say so plainly
@@ -69,7 +83,8 @@ The task to settle: $ARGUMENTS
 - A NEW document (except under extend) titled `DECISIONS — <topic>` (the card's topic, in a few words), first line naming the card by `led_` id, or the task when the card is opened in this same call (no id yet), four sections in order:
   - **The task as understood** — as told to the operator, as corrected
   - **Questions and answers** — each with the answer given, in order
-  - **Decisions** — what the answers settled, one per line
+  - **Decisions** — what the answers settled, one per line; one line per related open card
+    (`led_…`: closed by this task / affected / left alone, as the operator decided)
   - **Defaults taken** — each with its reason; `none` when none
 - Before the write, check the title is not taken (`session_search` `include_documents=true`, in the books it will land in); taken -> a distinguishing word, except under "extend"
 - The document is never written unlinked

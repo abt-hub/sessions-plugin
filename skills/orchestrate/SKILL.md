@@ -26,18 +26,17 @@ $ARGUMENTS
 Orchestrate agents. Do not touch other projects.
 - Run the work through the Workflow tool (load `workflow-authoring` first); this command is the
   operator's opt-in to multi-agent orchestration
-- Do not skip the Workflow or do an agent's work yourself (code, logs, diffs, edits, tests) without
-  the operator's explicit OK through `AskUserQuestion`. Exceptions: a trivial task (a typo, a
+- Never skip the Workflow or do an agent's work yourself (code, logs, diffs, edits, tests) without
+  the operator's OK through `AskUserQuestion`. Exceptions: a trivial task (a typo, a
   one-line doc fix), and the full gate (Quality control 4)
-- Brief agents shortly; have them read code, logs and diffs and return a short summary (done,
-  failed, risks)
+- Brief agents shortly; they return a short summary (done, failed, risks)
 - Decide yourself; ask only when a decision is impossible. Set aside a task still open after 2
-  escalations; describe it in the report
+  escalations; report it
 - Write to the operator in the language the project's CLAUDE.md sets (status lines, questions, menu
-  labels, the report); translate the English templates quoted here
+  labels, report); translate the English templates quoted here
 
 # When to continue, when to stop
-- Continue when a step needs no decision; send status + next action as one message
+- Continue when a step needs no decision; send status + next action together
 - Stop and ask only when you cannot go on, or before an irreversible step (deleting data, force
   push, changes outside this repository)
 
@@ -47,10 +46,10 @@ queue wait, the full gate (a Workflow or background Agent: "Ping while backgroun
 `run_in_background` or background `Monitor`; never end a turn inside a wait. Over 10 minutes: a
 CHAIN of foreground Bash calls (`timeout: 600000`, `timeout 540` inside) until the result or the
 slot's bound; `session_git` and queue waits: "Waiting on a run", "Merge queue"
-- Start a long process (full gate, deploy-watch script) DETACHED, files in the session dir:
+- Start a long process (full gate, deploy-watch script) DETACHED; files in the session dir:
   `setsid sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' < /dev/null > <n>.log 2>&1 &`;
-  in the chain await `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only
-  the waiter: await again, NEVER restart
+  in the chain await `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only the
+  waiter: await again, NEVER restart
 
 # Agent models
 Set each agent's model explicitly; never inherit yours.
@@ -61,10 +60,10 @@ Set each agent's model explicitly; never inherit yours.
 - fable: only the final security review of changes to authentication, authorization, payments,
   secrets, public endpoints, sudo or system settings; at most once per session, only those diffs;
   no such changes: no run
-- Pick the cheapest model that fits; escalate only after a failure; set agent effort yourself
+- Pick the cheapest fitting model; escalate only after a failure; set effort yourself
 
 # Project rules (slots in the books; fallback `.claude/orchestrate.md`, then CLAUDE.md)
-- Take the rules from the first source that has them, never mixing: `project_slots` in the
+- Take the rules from the first source that has them, never mix: `project_slots` in the
   `session_skill` answer > `.claude/orchestrate.md` in the root of your git tree > the section
   `## Orchestrate` in the project's CLAUDE.md. Never fill a key missing in the books from a file:
   it is a missing slot. Rules from a file: tell the operator once to migrate them to the books
@@ -72,7 +71,7 @@ Set each agent's model explicitly; never inherit yours.
 - Slot bound to a document (`project_slots.documents.<key>`): read one section
   (`session_read id=<doc_> section=<name>`) only when the slot calls for it; put the `doc_` id and
   section name in a brief, never the text
-- Read the rules before the first step that needs a slot; put the agents' slots in their briefs
+- Read the rules before the first step that needs a slot; put agents' slots in their briefs
 - Slots: `targeted_checks` (an agent's own checks), `full_gate` (the check before a PR), `ci` (how
   CI starts and is awaited: every push, by hand before the merge, none), `merge` (a script, steps,
   or `session_git steps`: the session_git section, with its keys `deploy_workflow`,
@@ -80,13 +79,13 @@ Set each agent's model explicitly; never inherit yours.
   `deploy_target` and `lease_minutes` (the `lease_take` target; a term that covers the worst case
   under the lease: with `standing` the wait for a CI re-run too, and `rollout`), `deploy_watch` (how
   the deploy is watched; each outcome; release the lease or keep it), `published_references`
-- Opt-in slots, books only; unset: do not use (`rollout` in the pipeline: a missing slot):
+- Opt-in slots, books only; unset: not used (`rollout` in the pipeline: missing slot):
   `merge_approval` (`per_pr`, the default, or `standing`), `merge_classifier` (`builtin`, the
   sessions judge, or a command), `rollout` (the step, each outcome), `tails` (the follow-ups this
   session does, its PR limit). Set `merge_approval` only on the operator's direct command, the
   others too; never "fix" a classifier
-- Take the merge order only from `project_slots.pipeline` (its default when the slot is unset, also
-  with rules from a file)
+- Take the merge order only from `project_slots.pipeline` (its default when unset, also with
+  rules from a file)
 - Read `session_git_block` and `merge_judge_block` of the `session_skill name=orchestrate` answer
   whole. This text not from a `session_skill` answer (the plugin's skill): call `session_skill
   name=orchestrate-slots` first; take its `project_slots` as the rules. `flags.session_git` → read
@@ -116,6 +115,18 @@ Set each agent's model explicitly; never inherit yours.
 5. Order a correctness review (opus) when the change touches more than one module, a public API,
    data or concurrency: give it the brief, the diff and the callers of the changed code; require a
    list of problems or "no remarks". After its fixes file the REVIEW (`merge_judge_block`)
+6. Umbrella: after the review, before the merge pipeline, look for OPEN cards of this project that
+   the change closes, affects or makes stale, not named in the DECISIONS, not the task's own card
+   (other projects: never)
+   - 2-4 short natural-language queries from the DECISIONS and PR description text, never the diff:
+     `session_search mode=hybrid project=<own> include_ledger=true ledger_state=open`; read hits
+   - `dense.status` not `complete` / `partial`: literal token queries; say so in the report
+   - Findings: ONE `ledger_open`, text `UMBRELLA — <task>:`, then per card `led_…` and reason.
+     No findings: no umbrella. Name it in the report
+   - Never close or amend the found cards; never hold the merge for it, also under standing
+7. Duplicate check before every other `ledger_open` (tail, loose end, "Entered in the ledger"): the
+   same search, 2-4 queries on the item's text. An open card about the same thing: `ledger_amend`
+   it, open nothing
 
 # Group references (interfaces shared with the projects of the groups)
 Find a reference ONLY by `session_search` with `include_references=true`.
@@ -146,9 +157,14 @@ Claim a ledger item (`led_…`) before an agent starts on it. Use the same `work
 4. At the end settle every claimed item
    - Done: merged AND rolled out AND verified as the card (or its DECISIONS) asks; a merged PR with
      rollout, verification or a follow-up pending is NOT done. Done: `ledger_close`
+   - Also `ledger_close`, same call, every `led_…` the DECISIONS mark closed by this task;
+     resolution names the task card
+   - An `UMBRELLA —` card: prune its list via `AskUserQuestion` (no operator: leave it open); drop
+     a card with a live foreign claim; then `ledger_close` it and every `led_…` it lists in ONE
+     call, each resolution naming the umbrella
    - Not done: record the loose ends as "Claims and loose ends at the end of a session" of /handoff
      says, then `ledger_release`; put the reason in the report (and `next_start`). Never keep a
-     claim alive in place of a release
+     claim in place of a release
    - Write one report line: every claimed item closed, or released with its reason and loose ends
 
 # Parallel sessions (the operator may run several sessions at once)
@@ -295,8 +311,8 @@ command; a menu marked `judge could not run` binds only once the operator refuse
   the OWN text of "Deploy watch" releases the lease): `lease_release` (note "rolled back"), no later
   step, PR set aside, operator told as the slot says, else emergency question. After it, or a
   `rollout` not done, stop using standing for the run
-- Tails (slot set; also under `per_pr`): first search the ledger for a duplicate (`session_search
-  include_ledger=true`); do what the slot's own text allows; `ledger_open` the rest
+- Tails (slot set; also under `per_pr`): first the duplicate check (Quality control 7); do what
+  the slot's own text allows; `ledger_open` the rest
 
 # Deploy
 - Automatic deploy: rule 6, no sudo. Otherwise exit the worktree; sudo only with the operator's
@@ -321,9 +337,9 @@ command; a menu marked `judge could not run` binds only once the operator refuse
       equals `result` plus `failed`: finished, notification lost; `started` greater: hung; the log
       missing or unreadable: hung, with the question text "the run log was not found, not
       checked"
-    - Agent: the mtime of its output file (the path the launch result gave), and the `TaskOutput`
-      state only where that tool exists. Unchanged for 45 minutes with no final result: hung
-  - Check ping 5 of 5 (for every id) FIRST, before "running": set no new ping and ask the
+    - Agent: the mtime of its output file, and the `TaskOutput` state only where that tool exists.
+      Unchanged for 45 minutes with no final result: hung
+  - Ping 5 of 5 (every id): check FIRST, before "running"; set no new ping and ask the
     emergency question; for a Workflow its text: over 4 hours, may be looping and spending the
     limits
   - Otherwise running: ping N+1 for the ids still running. Finished, notification lost: one line,
@@ -366,16 +382,13 @@ final question, the emergency question.
      run first. `AskUserQuestion` unavailable: a plain message
 
 # Output
-Write no intermediate thoughts in the chat. Write one report at the end; the final question
-follows it.
-- Write no cause or "probably" unchecked: have an agent check it (run, measure, read the code).
-  Cannot check now: write "not checked" and what will
-- Write the report for a reader without this session's context: no agent ids, no workflow jargon;
-  plain and short. Put identifiers (PR, `led_…`, sha) in brackets, never in place of the
-  explanation.
-- Style: 80% ASD-STE100: one sentence, one thought; active voice, imperative for instructions;
-  one term, one meaning; no chains of nouns; a cause is a separate sentence; steps for the
-  operator are a numbered list
+No intermediate thoughts in the chat. One report at the end; the final question follows.
+- Write no unchecked cause or "probably": have an agent check it. Cannot check now: write "not
+  checked" and what will
+- Write for a reader without this session's context: no agent ids, no workflow jargon; plain and
+  short. Put identifiers (PR, `led_…`, sha) in brackets, never as the explanation
+- Style: 80% ASD-STE100: one sentence, one thought; active voice; one term, one meaning; no noun
+  chains; a cause is a separate sentence; operator steps are a numbered list
 
 ```
 ## Session result: <one line: what the work was about>
@@ -386,7 +399,7 @@ follows it.
 - <one item each: what works differently now, in plain words; where it is (PR, merged/rolled out)>
 
 **Not done:**
-- Entered in the ledger: <what and why; the id in brackets>
+- Entered in the ledger: <what and why; the id in brackets; an amended card: say so>
 - Rejected: <what was decided not to do, who decided (operator or I), why>
 - Set aside: <what was not closed after 2 escalations, why>
 
@@ -395,4 +408,4 @@ follows it.
 **Risks:** <what can go wrong and what to check by hand, or "none">
 ```
 
-Write "none" in an empty section; never drop it.
+Write "none" in an empty section.
