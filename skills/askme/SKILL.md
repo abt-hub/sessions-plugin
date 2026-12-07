@@ -1,6 +1,6 @@
 ---
 name: askme
-description: Settle a task with the operator BEFORE any development starts — read the task whole (a ledger item by its `led_` id, a document, or the prompt), say in plain words how you understand it, then ask questions about THIS task ONE at a time, a recommended option first, never a question the code or the books can answer. When none remain, restate the outcome and record it ONCE in ONE `session_note`, a NEW document `DECISIONS — <topic>` linked to the task's ledger card, with the card pointing at it. Writes no chronicle entry and no code, claims the card at settlement (`ledger_claim`) and does not start development, which starts only on the operator's command. Use at the start of a task that is not yet pinned down, as `/askme [led_… | task text]`.
+description: Settle a task with the operator BEFORE any development starts — read the task whole (a ledger item by its `led_` id, a document, or the prompt), say in plain words how you understand it, then ask questions about THIS task ONE at a time, a recommended option first, never a question the code or the books can answer. When none remain, restate the outcome and record it ONCE in ONE `session_note`, a NEW document `DECISIONS — <topic>` linked to the task's ledger card, with the card pointing at it. Offers an optional independent `fable` review for a complex task. Writes no chronicle entry and no code, claims the card at settlement (`ledger_claim`) and does not start development, which starts only on the operator's command. Use at the start of a task that is not yet pinned down, as `/askme [led_… | task text]`.
 argument-hint: "[led_… | task text]"
 ---
 
@@ -74,8 +74,24 @@ The task to settle: $ARGUMENTS
 - A settled point is not asked again. An answer that changes the understanding -> one sentence on how, and go on
 - "Whatever you think" -> take the recommended option, note a DEFAULT TAKEN with the one reason
 
+## Step 3b: Independent review (optional)
+- Runs when no questions remain AND the task is complex (more than one module, a public API, data, concurrency, security, a large change) OR the operator asked for a review; else skip it, nothing changes
+- Ask ONE `AskUserQuestion` menu question (Step 3 form): "Send to a fable subagent for critique and proposals?", options Yes (Recommended) / No, in the operator's language
+- No -> go to Step 4
+- Yes -> spawn a fresh `Agent` with `model: fable`, always
+  - Never `opus`, never the built-in `/advisor`: it reads the whole transcript, is anchored on the conversation and leaves nothing in the books
+- Brief for the reviewer:
+  - the card (`led_` text)
+  - the draft DECISIONS as settled so far: task as understood, questions and answers, decisions, defaults (nothing is recorded yet)
+  - a short approach sketch by you: which modules and data are touched; the sketch is NOT written to the books
+  - code access through `session_knowledge`
+  - do not relitigate settled decisions without a concrete defect
+  - return a list of proposals, or none
+- Each proposal -> one Step 3 question to the operator, one per call; an accepted proposal becomes a decision
+- Record in Step 5 only, under "Questions and answers"
+
 ## Step 4: Restate the outcome
-- When no questions remain: briefly the outcome as settled, the decisions, the defaults taken. Invite correction; nothing is recorded yet
+- After Step 3b, or when it is skipped: briefly the outcome as settled, the decisions, the defaults taken. Invite correction; nothing is recorded yet
 - Order: restate, take corrections (a correction is an answer; restate again if the outcome changed), THEN write
 - Do not start development or offer it as next; do not say "recorded" yet
 
@@ -83,7 +99,7 @@ The task to settle: $ARGUMENTS
 - ONE `session_note`, at the end, with the newest `read_mark`. What is not settled is not a decision; a compaction before this step means asking again, never half a settlement
 - A NEW document (except under extend) titled `DECISIONS — <topic>` (the card's topic, in a few words), first line naming the card by `led_` id, or the task when the card is opened in this same call (no id yet), four sections in order:
   - **The task as understood** — as told to the operator, as corrected
-  - **Questions and answers** — each with the answer given, in order
+  - **Questions and answers** — each with the answer given, in order; each review proposal too, marked "(review)", with the answer, rejected ones included
   - **Decisions** — what the answers settled, one per line; one line per related open card
     (`led_…`: closed by this task / affected / left alone, as the operator decided)
   - **Defaults taken** — each with its reason; `none` when none
@@ -111,4 +127,6 @@ The task to settle: $ARGUMENTS
 - Write code, edit the repository, open a branch
 - Start development because the card is claimed
 - Record before the settlement is complete, or twice
+- Review with `opus` or `/advisor`
+- Record review proposals outside "Questions and answers"
 - Put the decisions in the card: the card is one line that points, the document holds the text
