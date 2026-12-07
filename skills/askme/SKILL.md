@@ -43,9 +43,10 @@ The task to settle: $ARGUMENTS
 
 ### Lookup in the books (mandatory, before the first Step 3 question)
 - Compose 2-4 short natural-language queries from the task text (never the raw task text; over
-  8192 bytes is refused). Each query runs twice, `project=<this project's name>`:
-  - `session_search query=<q> mode=hybrid include_ledger=true ledger_state=open include_documents=true`
-  - `session_search query=<q> mode=hybrid include_ledger=true ledger_state=closed`
+  8192 bytes is refused). Each query runs ONCE, `project=<this project's name>`:
+  - `session_search query=<q> mode=hybrid include_ledger=true ledger_state=open_closed include_documents=true chronicle_view=index`
+- Plus 1-2 literal queries for the task's key terms (an identifier, a name, a rare word):
+  `session_search query=<term> mode=literal include_ledger=true ledger_state=open_closed include_documents=true chronicle_view=index`
 - `session_read` each relevant hit whole: closed and open cards, `DECISIONS — …` documents
 - Sort the findings:
   - settled: a closed card or a DECISIONS document that already answers part of the task

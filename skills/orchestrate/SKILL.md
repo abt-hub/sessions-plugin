@@ -118,9 +118,11 @@ Set each agent's model explicitly; never inherit yours.
 6. Umbrella: after the review, before the merge pipeline, look for OPEN cards of this project that
    the change closes, affects or makes stale, not named in the DECISIONS, not the task's own card
    (other projects: never)
-   - 2-4 short natural-language queries from the DECISIONS and PR description text, never the diff:
-     `session_search mode=hybrid project=<own> include_ledger=true ledger_state=open`; read hits
-   - `dense.status` not `complete` / `partial`: literal token queries; say so in the report
+   - 2-4 short natural-language queries from the DECISIONS and PR description, never the diff,
+     one call per query:
+     `session_search mode=hybrid project=<own> include_ledger=true ledger_state=open_closed`;
+     plus 1-2 `mode=literal` key-term queries, all `chronicle_view=index`; read hits.
+     `dense.status` not `complete` / `partial`: literal only; say so in the report
    - Findings: ONE `ledger_open`, text `UMBRELLA — <task>:`, then per card `led_…` and reason.
      No findings: no umbrella. Name it in the report
    - Never close or amend the found cards; never hold the merge for it, also under standing

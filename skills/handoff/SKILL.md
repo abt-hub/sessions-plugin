@@ -136,7 +136,8 @@ question to the operator
 
 ### `ledger_open[]` / `ledger_close[]`
 - Before every item in `ledger_open[]`: duplicate check, 2-4 short natural-language queries on its
-  text, `session_search mode=hybrid project=<own> include_ledger=true ledger_state=open`
+  text, one call per query: `session_search mode=hybrid project=<own> include_ledger=true
+  ledger_state=open_closed`; plus 1-2 `mode=literal` key-term queries, all `chronicle_view=index`
   (`dense.status` not `complete` / `partial`: literal token queries; say so). An open card about
   the same thing -> `ledger_amend[]` it, open nothing
 - Open every "what was NOT done" item with no card: `text`, `priority`. A loose end of an
