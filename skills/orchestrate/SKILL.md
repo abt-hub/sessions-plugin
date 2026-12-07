@@ -42,10 +42,10 @@ Orchestrate agents. Do not touch other projects.
 
 # Waits are foreground
 Run every wait of the main session in the foreground: `ci_wait`, `deploy_watch`, the run find, the
-queue wait, the full gate (a Workflow or background Agent: "Ping while background work runs"). No
-`run_in_background` or background `Monitor`; never end a turn inside a wait. Over 10 minutes: a
-CHAIN of foreground Bash calls (`timeout: 600000`, `timeout 540` inside) until the result or the
-slot's bound; `session_git` and queue waits: "Waiting on a run", "Merge queue"
+queue wait, the full gate. No `run_in_background` or background `Monitor`; never end a turn
+inside a wait. Never end a turn with only a background wait when a next step can run in parallel.
+Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 600000`, `timeout 540` inside) until
+the result or the slot's bound; `session_git` and queue waits: "Waiting on a run", "Merge queue"
 - Start a long process (full gate, deploy-watch script) DETACHED; files in the session dir:
   `setsid sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' < /dev/null > <n>.log 2>&1 &`;
   in the chain await `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only the
@@ -321,35 +321,6 @@ command; a menu marked `judge could not run` binds only once the operator refuse
   push, changes in foreign services or in system settings outside the project
 - After a manual deploy run a smoke check; on failure, roll back
 
-# Ping while background work runs
-- Ping only for a `Workflow` and a background `Agent`, no other idle time
-- Set it in the answer that starts the work or ends the turn on it: `CronCreate`,
-  `recurring: false`, in 45 minutes, minute not :00 or :30. Prompt: "keepalive <runId or ids> N/5:
-  check them by "Ping while background work runs" of orchestrate", from 1 of 5. Tasks waiting
-  together: ONE chain naming all ids
-- On a ping: write one line; delete no files or directories (a sibling ping may go), and
-  - Always run `df -i /tmp` and `find <session dir> -xdev | wc -l`; put both numbers in the line.
-    `/tmp` at 80% or more: emergency question with both numbers, action first
-  - Check each id by its kind:
-    - Workflow: find the run directory (`find ~/.claude/projects -maxdepth 5 -type d -name
-      <runId>`). A file in it changed in the last 45 minutes: running. Else read its
-      `journal.jsonl` (count `"type":"started"`, `"type":"result"`, `"type":"failed"`): `started`
-      equals `result` plus `failed`: finished, notification lost; `started` greater: hung; the log
-      missing or unreadable: hung, with the question text "the run log was not found, not
-      checked"
-    - Agent: the mtime of its output file, and the `TaskOutput` state only where that tool exists.
-      Unchanged for 45 minutes with no final result: hung
-  - Ping 5 of 5 (every id): check FIRST, before "running"; set no new ping and ask the
-    emergency question; for a Workflow its text: over 4 hours, may be looping and spending the
-    limits
-  - Otherwise running: ping N+1 for the ids still running. Finished, notification lost: one line,
-    no new ping for that id, delete the other waiting ping of that `runId`; an Agent: CONTINUE.
-    Agent or Workflow hung: no new ping, emergency question
-- A completion notification came and no other id of the chain runs: `CronList`, `CronDelete` the
-  ping
-- Ping only from the main model; an agent's activity does not count. Never end a turn with only a
-  background wait when a next step can run in parallel
-
 # Asking the operator
 Signal the operator only through `AskUserQuestion`: the PR menu, "stop and ask" questions, the
 final question, the emergency question.
@@ -375,11 +346,9 @@ final question, the emergency question.
      card done, no PR set aside or through the PR menu): report, cleanup, /handoff, no question
    - Not in a `/ledger-loop` run; with `AskUserQuestion` unavailable end the run with the report
 3. **Emergency question**, only when: a merge ended with an outcome that keeps the lease (rule 2,
-   "Outcomes"); "Declared rollback" with no notice in the slot; a workflow or agent is hung, a ping
-   is at 5 of 5, or the run log is missing; `/tmp` inodes at 80%
+   "Outcomes"); "Declared rollback" with no notice in the slot
    - Ask at once, even while background work runs; 2-4 options, one choice
-   - Work still running and not hung: set the next ping BEFORE you ask. After the answer check the
-     run first. `AskUserQuestion` unavailable: a plain message
+   - `AskUserQuestion` unavailable: a plain message
 
 # Output
 No intermediate thoughts in the chat. One report at the end; the final question follows.
