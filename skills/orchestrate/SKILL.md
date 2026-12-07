@@ -42,10 +42,13 @@ Orchestrate agents. Do not touch other projects.
 
 # Waits are foreground
 Run every wait of the main session in the foreground: `ci_wait`, `deploy_watch`, the run find, the
-queue wait, the full gate. No `run_in_background` or background `Monitor`; never end a turn
-inside a wait. Never end a turn with only a background wait when a next step can run in parallel.
+full gate, `run_subscribe`. No `run_in_background` or background `Monitor` for them; never end a
+turn inside a wait. Never end a turn with only a background wait when a next step can run in
+parallel.
+- Lease-queue `wait_command` ("Merge queue"): ONE background Bash (`run_in_background`) or
+  `Monitor` (`timeout_ms` = `monitor_timeout_ms`); keep working; act on its line
 Over 10 minutes: a CHAIN of foreground Bash calls (`timeout: 600000`, `timeout 540` inside) until
-the result or the slot's bound; `session_git` and queue waits: "Waiting on a run", "Merge queue"
+the result or the slot's bound; `session_git` waits: "Waiting on a run"
 - Start a long process (full gate, deploy-watch script) DETACHED; files in the session dir:
   `setsid sh -c 'echo $$ > <n>.pid; <cmd>; echo $? > <n>.rc' < /dev/null > <n>.log 2>&1 &`;
   in the chain await `<n>.rc` or a dead pid (until-loop, `kill -0`). A killed call kills only the
@@ -220,12 +223,15 @@ Pass these rules in every agent brief.
      "none": no lease, skip a-c and the release
      a. `session_note` `lease_take` `queue: true`, `purpose=release`, term from the slot (never the
         default; none in the slot: "Project rules"). `lea_`: held, go on. `leq_`: queued, no merge;
-        run its `wait_command` as ONE foreground Bash (`timeout: 600000`)
-     b. Its line: `granted`: `lease_take` again in 5 minutes. `holder_expired`: stop, tell the
-        operator the `lea_` id; archive on their word. `dropped`: `missed`, `lapsed` queue
-        again or ask; `taken`, `withdrawn` over. Else, or a cut call: step a again. No python3 or
-        2 `connect_failed`: `session_read id=leq_… wait=50`, repeated, `retry_after_s` apart
-     c. Merge abandoned while queued: `lease_withdraw` `{id: leq_…}`
+        run its `wait_command` as ONE background Bash (`run_in_background`) or `Monitor`
+        (`timeout_ms` = `monitor_timeout_ms`)
+     b. Act on its line. `granted`: `lease_take` again in 5 minutes; a missed window: step a
+        again. `holder_expired`: stop, tell the operator the `lea_` id; archive on their word.
+        `dropped`: `missed`, `lapsed` queue again or ask; `taken`, `withdrawn` over. `expired`,
+        or any end with no line (a Monitor timeout), else: `TaskStop` the old wait, step a again
+        (renews the entry in place, keeps the place). No python3 or 2 `connect_failed`:
+        `session_read id=leq_… wait=50`, repeated, `retry_after_s` apart
+     c. Merge abandoned while queued: `TaskStop` the wait, `lease_withdraw` `{id: leq_…}`
    - Between `lease_take` and `lease_release` make no git, gh or `session_git` writes of your own
      beyond the pipeline's steps, the slots and "Standing approval"
    - **Outcomes**, when the last step ends or a step ends the run, and the slot "Deploy watch"
@@ -269,9 +275,10 @@ Pass these rules in every agent brief.
      no check ran). When your check failed, keep the subdirectory and say in your report that you
      kept it and under which path." Run the full gate with `TMPDIR` under this directory too
    - At the end, before the report and the handoff, stop what the session left: every agent with no
-     "finished" notification (`TaskStop` by id, also after its report); a stray background Bash
-     task (`TaskStop`); daemons and containers under the session directory (detail: /handoff Step
-     2b). Leave a detached gate or deploy watch the handoff awaits (pid, path in the report).
+     "finished" notification (`TaskStop` by id, also after its report); the lease-queue wait task
+     and any stray background Bash task (`TaskStop`); daemons and containers under the session
+     directory (detail: /handoff Step 2b). Leave a detached gate or deploy watch the handoff awaits
+     (pid, path in the report).
      Delete nothing: `/handoff` deletes the session directory and kept subdirectories by exact
      name; name their paths in the report
    - Never glob over `/tmp` (`rm -rf /tmp/tmp.*`). Never stop a process not under the session

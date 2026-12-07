@@ -1,7 +1,8 @@
 # Merge on the sessions git server (session_git)
 Merge slot `session_git steps`. Run the merge pipeline's steps (rule 2) as below, in the pipeline's
 order; `pr_menu` and `lease` as in rule 2. Print the state in status lines at each step; run no
-background script of yours. Rebase at most 3 times in one run of the pipeline, across all steps.
+background script of yours but the lease-queue `wait_command` (background Bash or `Monitor`,
+orchestrate "Merge queue"). Rebase at most 3 times in one run of the pipeline, across all steps.
 - `push`: push the branch; `session_git action=pr_create` when no PR is open, its title naming
   each card by `led_` id (none: always asked)
 - `update`: step 1 without its waits, then step 2; after a rebase, step 1 without its waits
