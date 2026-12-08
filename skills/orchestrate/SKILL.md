@@ -190,6 +190,8 @@ Pass these rules in every agent brief.
      carry an earlier approval over to the next PR or a changed PR; one exception:
      **Standing approval**
    - Do not wait for checks the project does not run (slots "Full gate", "CI")
+   - Never set `allow_skipped_checks` on `session_git action=pr_merge` except on the operator's
+     explicit word for this PR
    - **Merge pipeline.** Run the steps of `project_slots.pipeline.steps` one by one, in the order
      served; run no step it does not name. Run `push`, `pr_menu`, `lease`, `update` and `ci_wait`
      before `merge`; after it only `deploy_watch`, `publish` and, after `deploy_watch`, `rollout`.

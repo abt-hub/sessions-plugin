@@ -61,6 +61,8 @@ orchestrate "Merge queue"). Rebase at most 3 times in one run of the pipeline, a
 3. `pr_merge number=N head_commit_id=<head_sha>` (squash only)
    - `pr_not_mergeable`, `pr_head_moved`: nothing merged. `pr_already_merged`: go on with
      `merge_sha`
+   - Set `allow_skipped_checks=true` only on the operator's explicit word for this PR, never
+     automatically
    - `git_outcome_unknown`: NOT "nothing merged"; `pr_status`: merged: go on; open with the same
      `head_sha`: sleep, under a standing approval run its check again (not approved: `pr_status`
      again; still open: "possibly merged", emergency question, never release), then repeat
