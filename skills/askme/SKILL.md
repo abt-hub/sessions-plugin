@@ -67,6 +67,8 @@ The task to settle: $ARGUMENTS
 - Only about THIS task: what it should do, what is in and out, what to do when two things conflict, what counts as done. Not the process, not taste the project's style settles
 - Never ask what the code or the books answer: look it up first, then at most say what you found
 - One question per related OPEN card from the lookup: the task closes it, affects it, or leaves it
+  - "Closes" -> the card is FOLDED into the settled task (Step 5): closed there, never claimed, never named in a PR title
+  - A card of another project, or under a live foreign claim, cannot be folded: ask only whether it is affected or left alone
 - A question must be understandable on its own: say in plain words what is decided and what each option changes. When it is about text, show that text first, in the operator's language
 - Options -> a menu via `AskUserQuestion`: one question per call, one choice, 2-4 options, the recommended option FIRST with `(Recommended)` at the end of its label, a short `header`, all in the operator's language. `Other` free text stands as given
 - No sensible option -> say so plainly
@@ -101,7 +103,9 @@ The task to settle: $ARGUMENTS
   - **The task as understood** — as told to the operator, as corrected
   - **Questions and answers** — each with the answer given, in order; each review proposal too, marked "(review)", with the answer, rejected ones included
   - **Decisions** — what the answers settled, one per line; one line per related open card
-    (`led_…`: closed by this task / affected / left alone, as the operator decided)
+    (`led_…`: closed by this task (folded) / covered, left open / affected / left alone, as the operator decided)
+  - What a folded card asks beyond the main card -> one decision each, naming the card's `led_` id
+  - A card covered but not closable (another project's, or a live foreign claim) -> `led_…: covered, left open: <reason>`
   - **Defaults taken** — each with its reason; `none` when none
 - Before the write, check the title is not taken (`session_search` `include_documents=true`, in the books it will land in); taken -> a distinguishing word, except under "extend"
 - The document is never written unlinked
@@ -111,15 +115,19 @@ The task to settle: $ARGUMENTS
 - This project's card -> `documents[]` linked by `ledger_ids`
 - Another project's card -> `document_request[]` into that project; `ledger_amend` needs `project=` and reaches only an item your project filed there; no claim; if the amend misses, say so, the document still links
 - Pointer: `ledger_amend` on the card with `edits` (not `text`), `old` from a FRESH re-read of the card taken just before the write, adding the line `Decisions: see the document titled "DECISIONS — <topic>".` (extend: the line is already there, add none)
+- Same `ledger_amend` `edits`: one added line per folded card, `Also covers led_…: <one phrase>`
+- Folded cards: `ledger_close` each in the same call, resolution `Folded into led_<main>; see "DECISIONS — <topic>".` Re-read each just before; a live foreign claim or another project -> not closed, `covered, left open`
 - Renew the claim (240 minutes) in the same call only for a card of this project claimed by this tree in Step 1, and when that re-read shows no live foreign claim
 
 ### The task has no card
 - ONE `ledger_open` naming the task briefly, priority by the operator's word or the task's weight, with the same pointer line, and the document linked by `ledger_open_index: [0]`, in the same call
+- Folded cards: `ledger_close` each in the same call, resolution `Folded into the card opened with "DECISIONS — <topic>".` (no id yet); the new card gets one `Also covers led_…: <one phrase>` line each
 - Claim it in that call by `text`
 
 ### After the write
 - Read the response; a refused write is nothing recorded: fix and repeat, never report it as recorded
 - Report: the document title, the card (`led_` id), what the amend or open did, and the claim "held by this tree until <time>" (a takeover or a foreign holder is named instead; another project's card carries none)
+- Name each folded card (`led_…`, closed) and each card covered but left open, with the reason; the operator hears both
 - Then wait. Do not start development, no chronicle entry
 
 ## Never
@@ -129,4 +137,5 @@ The task to settle: $ARGUMENTS
 - Record before the settlement is complete, or twice
 - Review with `opus` or `/advisor`
 - Record review proposals outside "Questions and answers"
-- Put the decisions in the card: the card is one line that points, the document holds the text
+- Put the decisions in the card: the card is one line that points (plus the `Also covers` lines), the document holds the text
+- Claim a folded card, or leave one folded without `ledger_close`
