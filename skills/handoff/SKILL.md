@@ -25,6 +25,7 @@ description: End a session so a fresh one can resume — ONE `session_handoff` c
   write returns a fresher one; the oldest mark reports your own rows back to you)
 - Otherwise the `read_mark` of this session's `session_pickup`; none in context -> call
   `session_pickup` now. Late is fine: the mark is a baseline, not a lock
+- `read_mark` is REQUIRED: a call without it is refused
 - Wrong `project.name` in that result -> the token is the wrong one and every call lands in that
   project: report it and stop BEFORE writing. The repair is the operator's
 
@@ -228,7 +229,7 @@ question to the operator
 ### `invariants[]`
 - Only when the session established or ended one: `kind`, `title`, `body`, optional `subject`
   (repository-relative path), optional `state` (kill_switch only)
-- Look for an existing one first: `session_pickup` rows (pointers) or
+- Look for an existing one first: `session_pickup sections=["invariants"]` (pointers) or
   `session_search include_invariants=true`; `session_read` the `inv_` id before restating
 - `(kind, title)` is the identity: same fact = same pair; restating updates it, never doubles it
 - `body` is replaced whole: carry the old text over; never write one from the title alone
@@ -306,8 +307,8 @@ question to the operator
   process. Reconnect and repeat the IDENTICAL call: do not reword, split, or run `migrate`
 
 ## Step 5: Report `changed_since` — the point of the mark
-- `changed_since: null` -> no `read_mark` was sent; never read it as "nothing changed"
-- Otherwise report, in a line or two, whatever is non-empty:
+- `changed_since` absent -> no other worktree wrote since your `read_mark`
+- Present -> only its non-empty sections are there; report, in a line or two:
   - `ledger_closed_by_others[]` — items you thought open, closed elsewhere
   - `ledger_opened_by_others[]` — items added since your read (requests another project filed land
     here too); `state` says whether it is already closed

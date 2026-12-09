@@ -33,8 +33,8 @@ test -x "$ROOT/scripts/sweep-tools.sh" && echo "detectors: yes" || echo "detecto
 - There is no layout to find. The books live in a SQLite database behind the sessions MCP
   server, not in files under `$ROOT`, so nothing in this skill reads or writes one
 - **The INVARIANTS are the do-not-touch list, and a sweep is exactly the operation they exist
-  to stop.** `session_pickup` returns `invariants.active[]` as an INDEX — `{id, kind, title,
-  subject}` and NEVER a body (a `kill_switch` row may add `state`). Use this session's pickup if you
+  to stop.** `session_pickup` returns `invariants.active[]` as an INDEX of the `do_not_touch`
+  rules — `{id, kind, title, subject}` and NEVER a body. Use this session's pickup if you
   have it; otherwise call `session_pickup` now, which is read-only and safe to repeat
 - Every rule of kind `do_not_touch` outranks every finding below, whatever the detectors say
 - The index does NOT tell you what a rule says. A rule whose `subject` is at, under, or beside
@@ -212,6 +212,7 @@ Detectors: <scripts/sweep-tools.sh | none — manual, narrower>   Baseline tests
 ### Exempt, not re-proposed (N)
 - <symbol> — <reason, quoted from the map>
 ```
+- Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
 - PERSIST it, and persist it in the BOOKS: one `session_note` with a single `documents[]` record
   titled `Sweep scan — <area> @ <short sha>`, the report as its `body`, and `ledger_open_index:
   [0]` — a document belongs to a ledger item, and the item it belongs to is the scan's own
@@ -303,6 +304,7 @@ test -z "$(git -C "$ROOT" status --porcelain)" \
   e.g. `permanent — reached by name through the adapter registry`. Never on your own judgement
 - Commit the row. It is a tracked file: uncommitted, it dirties the tree for everyone, and it
   aborts the next invocation's backup gate
+- Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
 - **The books, in ONE `session_note` call, one transaction:**
   - a removal HAPPENED -> one `chronicle[]` entry: `entry_type` `Refactor` — a CLOSED
     vocabulary the pickup's `contracts` block spells out, never translated and never invented —

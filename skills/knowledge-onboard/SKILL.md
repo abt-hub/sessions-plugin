@@ -76,6 +76,7 @@ description: Switch THIS project's code index on (the project OWNER's switch) an
   key and nothing to hand to anyone: the answer carries `git_access` instead of `deploy_key`
   (`deploy_key` is `null`). The git server admits the index's own account to the repository by
   itself, within minutes. Go to Step 5 and read `git_access.state` there
+- Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
 - The answer carries `deploy_key`: `public_key`, `fingerprint`, `repo` and an `instruction`.
   Put them in your reply to the project's owner VERBATIM, and in one `session_note` in the
   project's books, in English, asking for the key to be added on GitHub as a READ-ONLY deploy
@@ -141,6 +142,7 @@ description: Switch THIS project's code index on (the project OWNER's switch) an
 - If Step 6 ran, delete the scratch directory by name: `rm -rf -- "$SCRATCH"`, never a glob
   over `/tmp` or any shared directory. It held the signal key pair; the private half now lives
   only in the secret
+- Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
 - One `session_note` in the project's books, in English (the one of Step 4 may be it): which
   switches are on, the `deploy_key.state` reached, and whether the CI signal was set up. No key
   material beyond the fingerprint

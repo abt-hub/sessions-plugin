@@ -32,7 +32,7 @@ The task to settle: $ARGUMENTS
 - `session_read id=led_…` WHOLE; a pickup row is only an extract. A card of ANOTHER project needs `project=`; `not_found` in your own books -> ask which project before calling it gone
 - A document the item names, or the operator named -> read it whole too
 - The card must be OPEN. Closed or dropped -> tell the operator BEFORE Step 2; settle by the operator's word (a new card, Step 5, or stop)
-- Hold the newest `read_mark` (one `session_pickup sections=["server"]` if you hold none)
+- Hold the newest `read_mark` (one `session_pickup sections=["read_mark"]` if you hold none)
 - ALREADY IN WORK, from the same read: a linked document titled `DECISIONS — …`, or `claim_standing` `held` / `expired` by another client or worktree than this one. Fires -> BEFORE Step 2 say what was found and ask (one menu question): stop / extend / settle anew
   - Stop -> write nothing; release only a claim this tree already holds, end
   - Extend -> read that DECISIONS document, ask only what it does not answer, REWRITE the same title in Step 5: a rewrite replaces the body whole, so body = old content + the new Q&A and decisions

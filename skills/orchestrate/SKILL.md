@@ -104,6 +104,10 @@ Set each agent's model explicitly; never inherit yours.
 # Quality control (every task, before deploy)
 1. Before implementation have an agent check that the task is still current. An item with
    `anchors`: `stale_suspect` > 0: re-read the item against the changed code; 0 proves nothing
+   - Development starts here: ONCE per task read `session_pickup sections=["invariants"]` (titles
+     of every `do_not_touch`, `kill_switch`, `policy`, `env_quirk`); a title that bears on the
+     task -> `session_read id=inv_…` before the brief. `session_search include_invariants=true`
+     by meaning is additional, never instead
 2. Give sonnet the finish criteria and the edge cases in the brief
 3. Write tests for new logic in a separate Workflow step (sonnet), from the brief, without the
    implementation diff; do not count the implementer's own tests

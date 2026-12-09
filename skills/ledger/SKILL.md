@@ -27,7 +27,7 @@ argument-hint: "<text of the item>"
 - There is no priority argument: a priority written in the text is a hint, not an argument
 - No anchors: no `anchors`, no `long_lived`, no `start_on`, no `blocked_by`
 - No `ledger_claim`
-- `read_mark`: pass the newest one held in this conversation; hold none -> omit it, no `session_pickup` for it
+- `read_mark`: REQUIRED; pass the newest one held in this conversation; hold none -> ONE `session_pickup sections=["read_mark"]` first
 
 ## Reply
 - ONE line in the operator's language: the `led_` id and the chosen priority
