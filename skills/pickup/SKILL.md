@@ -126,7 +126,7 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - Claim mark by `claim_standing`: `held` under your pair "in hand: me"; `expired` "free — claim EXPIRED, was <holder>"; no claim fields "free"
 - `<holder>` = `<claimed_client> <claimed_worktree>`; null `claimed_client` reads "the books host"
 - Orientation claims nothing: the mark reports, Step 9 takes
-- `next_action` carries up to two command lines; relay a feature proposal to the operator as a proposal, never switch a feature on yourself
+- `next_action` is absent unless there is a signal: a feature proposal (relay it to the operator as a proposal, never switch a feature on yourself) or a `stale_suspect` line (re-check the anchored code before acting)
 - Declined proposal -> `session_project action=dismiss feature=<feature>`
 - Do not print `groups`
 
