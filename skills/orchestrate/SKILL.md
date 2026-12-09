@@ -85,8 +85,11 @@ Set each agent's model explicitly; never inherit yours.
 - Opt-in slots, books only; unset: not used (`rollout` in the pipeline: missing slot):
   `merge_approval` (`per_pr`, the default, or `standing`), `merge_classifier` (`builtin`, the
   sessions judge, or a command), `rollout` (the step, each outcome), `tails` (the follow-ups this
-  session does, its PR limit). Set `merge_approval` only on the operator's direct command, the
-  others too; never "fix" a classifier
+  session does, its PR limit).
+  merge_approval=standing is set by the project owner's agent with session_project
+  action=set_slots, only on the operator's direct command and never on the agent's own
+  initiative; the abt.nz cabinet has no such switch. The other opt-in
+  slots too only on the operator's direct command; never "fix" a classifier
 - Take the merge order only from `project_slots.pipeline` (its default when unset, also with
   rules from a file)
 - Read `session_git_block` and `merge_judge_block` of the `session_skill name=orchestrate` answer
