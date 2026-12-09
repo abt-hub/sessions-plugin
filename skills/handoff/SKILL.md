@@ -153,6 +153,10 @@ question to the operator
   `resolution`. Prefer the `led_` id: a close by text misses on one drifted character. Abandoned
   without being done -> `state` = the dropped one (`contracts`, `ledger.state`), never the
   finished one
+- A `ledger_request` YOU filed into another project and no longer need: `ledger_close` with
+  `project=<that project>`, `id`, `state` = the dropped one, `resolution` (required). Refused
+  with `ledger_item_claimed` while the owner holds a live claim; by `id` only; reaches only
+  what you filed
 - An item with `untrusted: true` (filed through an intake key) is closed or dropped WITH
   `reply_to_requester`: plain text for the outside user, 1-2000 chars, no internal detail; it is
   sent to them. `resolution` stays internal. On any other item `reply_to_requester` is refused
