@@ -110,20 +110,7 @@ git -C "$ROOT" ls-files | grep -E '(^|/)(go\.mod|package\.json|pyproject\.toml|s
      are "absent from the map": list them once, do not nag
 
 Then decide:
-- **No map yet** -> show the discovered areas, let the operator pick, and create the file with
-  the header below, then COMMIT it. Rows come only from a real sweep, never from creating the file:
-```markdown
-# Sweep coverage map
-
-<!-- One row per area swept by /sweep. "Swept at" is the short sha the SCAN ran at, never
-     the date. Verdict is one of: clean | proposed | removed — those three words and no
-     others, because a fourth makes the column unreadable to the next agent. Exempt is
-     written ONLY on an explicit operator decision and ALWAYS carries its reason; an area
-     name may be a glob (`generated/**`) so one row covers every tenant. -->
-
-| Area | Swept at | Date | Verdict | Exempt |
-|------|----------|------|---------|--------|
-```
+- When there is no map yet: `session_skill name=sweep section=new-map`, read it whole and follow it
 - ONLY THEN: a map exists and no row needs a sweep -> nothing is stale, say it and STOP. But
   "no map at all" is not "clean" (a repository with no map is not clean): say in words which of the three states it is (no map / a map
   with no rows / every area current)
@@ -213,47 +200,7 @@ Detectors: <scripts/sweep-tools.sh | none — manual, narrower>   Baseline tests
 - <symbol> — <reason, quoted from the map>
 ```
 - Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
-- PERSIST it, and persist it in the BOOKS: one `session_note` with a single `documents[]` record
-  titled `Sweep scan — <area> @ <short sha>`, the report as its `body`, and `ledger_open_index:
-  [0]` — a document belongs to a ledger item, and the item it belongs to is the scan's own
-  `ledger_open[]` below, in the SAME call. Step 6 opens it by its `doc_` id. A report that lived only in a chat window cannot be checked by the invocation
-  acting on it
-- Why the books and not a file under `$ROOT`: a file dirties the tree, and Step 6's backup gate
-  ABORTS on a dirty tree — the report would block the removal it exists to authorise. The
-  document is named by its `doc_` id on the scan item's row in every later `session_pickup`, so a
-  scan waiting for a decision is visible to the next session and to another worktree, which a
-  file in one checkout is not
-- A body over 60,000 characters is refused by the server, and that refusal is a true statement
-  about the scan: the area was too big. One area per invocation
-- **Found something -> the SAME `session_note` carries ONE `ledger_open[]` item, and it is one
-  per SCAN and never one per finding.** Say what was swept, at which sha, the counts by class,
-  and the report — the item POINTS at the document, it does not restate it:
-```
-/sweep scanned <area> at <short sha>: <N> dead-code candidate(s), <N> duplication region(s),
-<N> stale-test candidate(s). Report: the document titled `Sweep scan — <area> @ <short sha>`.
-Awaiting a remove invocation, or a decision to leave them — closed either way, with the reason.
-```
-- **The item names the document by its TITLE and not by its `doc_` id, and the reason is that
-  it cannot do otherwise in this call.** The id does not exist until the write returns, and both
-  records are in the same write. The title is the right pointer anyway: it is deterministic,
-  it is the title `session_read` of the item shows its document under, and it carries the area and
-  the sha the item is already about
-- Want the id in the item as well -> ONE `ledger_amend` in the next call, by the `led_` id the
-  write just returned, with the same text and the id spliced in. It keeps `opened_at`,
-  `handoffs_seen` and the item's place on the tail, which is what that verb is for. Optional,
-  and never a second `ledger_open`: two rows for one scan is the flood this whole rule avoids
-- **One per scan, because a candidate is not a task.** It has not passed Step 4's second gate,
-  which no static reading can answer; it is evidence waiting on a decision, and the pending tail
-  is a list of things to be CLOSED. An item per candidate turns a tail that names every open item
-  at every reorientation into a dead-code backlog, which is the one way this skill can make a
-  project worse than not running it
-- **And one per scan rather than none, because nothing else on the tail says a decision is
-  owed.** The document is named at every pickup by its `doc_` id only, and `/pickup` tells an
-  agent in as many words not to open a document reflexively — so a finding that lives only there
-  is a finding nobody is sent to. The map row cannot fill the gap either: staleness there is counted
-  in COMMITS, so an area with a `proposed` row that nobody has touched since reads as FRESH, and
-  `--stale` is silent about exactly the scan that is waiting on you. The item is what accrues
-  `handoffs_seen`, so a scan nobody decided on becomes visible as old
+- When the scan found something: `session_skill name=sweep section=persist-findings`, read it whole and follow it
 - Then write the map row (Step 7) and STOP. A scan changes no code, ever
 - Nothing found -> say "clean", write the row, and open NO item: there is nothing to decide. A
   recorded clean sweep is what stops the next session from redoing this one. File no report
@@ -261,30 +208,7 @@ Awaiting a remove invocation, or a decision to leave them — closed either way,
   sweep
 
 ## Step 6: Remove — a SEPARATE invocation
-- Only against a scan report the operator has read. A removal that starts with its own scan
-  hides every gate above behind one confirmation
-- Confirm PER ITEM, not per batch: the operator names which candidates go
-- Open the persisted report — `session_read` with its `doc_` id — and check it is still current:
-  `git -C "$ROOT" rev-parse --short HEAD` against the sha in its title. Different -> re-run
-  Step 3 for every candidate before touching one
-- Backup branch BEFORE the first deletion. This is a GATE with an abort, not a courtesy — a dirty
-  tree backs up nothing, and `branch` fails on a name that already exists or is not a valid ref
-  (an area of `.` yields one). Chain it so a failure stops the removal:
-```bash
-SLUG=$(printf '%s' "<area>" | tr '/' '-' | sed 's/^[.-]*//; s/^$/root/')
-test -z "$(git -C "$ROOT" status --porcelain)" \
-  && git -C "$ROOT" branch "sweep-backup/$SLUG-$(date +%Y-%m-%dT%H%M%S)" \
-  || { echo "no backup — aborting, delete nothing"; exit 1; }
-```
-- The scan's own map row is a tracked change, so it must already be COMMITTED when you get here
-  or this gate aborts on it. That is the right order, not an inconvenience: the row names the sha
-  the scan ran at, and a row committed later names a tree it never saw
-- One commit per finding class, never one giant commit — a bad hunk must be revertable alone
-- Re-run the suite after each commit. Not green -> revert to the backup branch; do NOT fix forward
-- A DELETED test can never fail the suite, so green proves nothing about it. Record the collected
-  test count before and after, and where the project measures coverage, the delta for the touched
-  paths. Coverage that dropped further than the removed source explains is a revert, not a pass
-- Deleted, not archived: the backup branch and git history ARE the archive
+- When this invocation is a REMOVAL: `session_skill name=sweep section=remove`, read it whole and follow it
 
 ## Step 7: Record it — the map row, then ONE `session_note`
 - **A SCAN takes the map-row half of this step and NOTHING below it.** Its books were written at
@@ -304,24 +228,7 @@ test -z "$(git -C "$ROOT" status --porcelain)" \
   e.g. `permanent — reached by name through the adapter registry`. Never on your own judgement
 - Commit the row. It is a tracked file: uncommitted, it dirties the tree for everyone, and it
   aborts the next invocation's backup gate
-- Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
-- **The books, in ONE `session_note` call, one transaction:**
-  - a removal HAPPENED -> one `chronicle[]` entry: `entry_type` `Refactor` — a CLOSED
-    vocabulary the pickup's `contracts` block spells out, never translated and never invented —
-    `area` the area swept, `theme` a line naming it, `description` what was removed, why, and
-    the key files, `status` `Success`
-  - the SCAN's own item — the one Step 5 opened, by its `led_` id -> `ledger_close[]`, with a
-    resolution saying what went and what was left. Closing it ARCHIVES the scan's report (a
-    document is active while one of its items is open), so nothing else is sent for the report —
-    the response's `documents_archived` names it. It is closed whichever way the decision fell:
-    a candidate the operator declined is a decision made, not work outstanding, and an item that
-    stays open on a settled question is the noise that teaches a reader to skim the tail
-  - a candidate the operator DEFERRED — decided about LATER, not decided against — or an area
-    left UNFINISHED -> one `ledger_open[]` item each, saying what is left and against which sha
-    it was true. These are the ones a later session is meant to pick up, which is why they are
-    separate items and not a line in the scan's resolution
-  - the scan document for this area needs nothing of its own: the close above archived it, and
-    it stays in the books and still reads by its `doc_` id
+- When this invocation is a REMOVAL: `session_skill name=sweep section=record-removal`, read it whole and follow it
 - A SCAN produces no chronicle entry. A scan is not history: it changed nothing
 
 ## Never sweep

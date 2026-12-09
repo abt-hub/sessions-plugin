@@ -33,10 +33,7 @@ The task to settle: $ARGUMENTS
 - A document the item names, or the operator named -> read it whole too
 - The card must be OPEN. Closed or dropped -> tell the operator BEFORE Step 2; settle by the operator's word (a new card, Step 5, or stop)
 - Hold the newest `read_mark` (one `session_pickup sections=["read_mark"]` if you hold none)
-- ALREADY IN WORK, from the same read: a linked document titled `DECISIONS — …`, or `claim_standing` `held` / `expired` by another client or worktree than this one. Fires -> BEFORE Step 2 say what was found and ask (one menu question): stop / extend / settle anew
-  - Stop -> write nothing; release only a claim this tree already holds, end
-  - Extend -> read that DECISIONS document, ask only what it does not answer, REWRITE the same title in Step 5: a rewrite replaces the body whole, so body = old content + the new Q&A and decisions
-  - Settle anew -> a distinguishing word in the new title; never overwrite the old one
+- When the same read shows a linked `DECISIONS — …` document, a `held` / `expired` claim by another client or worktree, or a claim race is lost: `session_skill name=askme section=already-in-work`, read it whole and follow it
 - Claim: an OPEN card of THIS project with no live foreign claim -> `ledger_claim` by `led_` id, 240 minutes; race check by `/pickup` Step 9; a lost race, after the release, is a live foreign claim: ask stop / extend / settle anew, settle without a claim. Never claim over a live foreign claim: settle without a claim and report the holder
 - A card of another project, or a replaced closed card, is not claimed here; a replaced card becomes a task with no card, claimed by text in Step 5
 - Do not read code to invent questions; Step 3 reads it only for a question in hand
@@ -78,19 +75,7 @@ The task to settle: $ARGUMENTS
 
 ## Step 3b: Independent review (optional)
 - Runs when no questions remain AND the task is complex (more than one module, a public API, data, concurrency, security, a large change) OR the operator asked for a review; else skip it, nothing changes
-- Ask ONE `AskUserQuestion` menu question (Step 3 form): "Send to a fable subagent for critique and proposals?", options Yes (Recommended) / No, in the operator's language
-- No -> go to Step 4
-- Yes -> spawn a fresh `Agent` with `model: fable`, always
-  - Never `opus`, never the built-in `/advisor`: it reads the whole transcript, is anchored on the conversation and leaves nothing in the books
-- Brief for the reviewer:
-  - the card (`led_` text)
-  - the draft DECISIONS as settled so far: task as understood, questions and answers, decisions, defaults (nothing is recorded yet)
-  - a short approach sketch by you: which modules and data are touched; the sketch is NOT written to the books
-  - code access through `session_knowledge`
-  - do not relitigate settled decisions without a concrete defect
-  - return a list of proposals, or none
-- Each proposal -> one Step 3 question to the operator, one per call; an accepted proposal becomes a decision
-- Record in Step 5 only, under "Questions and answers"
+- When it runs: `session_skill name=askme section=review`, read it whole and follow it
 
 ## Step 4: Restate the outcome
 - After Step 3b, or when it is skipped: briefly the outcome as settled, the decisions, the defaults taken. Invite correction; nothing is recorded yet
@@ -120,9 +105,7 @@ The task to settle: $ARGUMENTS
 - Renew the claim (240 minutes) in the same call only for a card of this project claimed by this tree in Step 1, and when that re-read shows no live foreign claim
 
 ### The task has no card
-- ONE `ledger_open` naming the task briefly, priority by the operator's word or the task's weight, with the same pointer line, and the document linked by `ledger_open_index: [0]`, in the same call
-- Folded cards: `ledger_close` each in the same call, resolution `Folded into the card opened with "DECISIONS — <topic>".` (no id yet); the new card gets one `Also covers led_…: <one phrase>` line each
-- Claim it in that call by `text`
+- When the task has no card: `session_skill name=askme section=no-card`, read it whole and follow it
 
 ### After the write
 - Read the response; a refused write is nothing recorded: fix and repeat, never report it as recorded

@@ -33,20 +33,7 @@ description: Switch THIS project's code index on (the project OWNER's switch) an
   and say so in one line: there is nothing to onboard from here
 
 ## Step 1b: The project is not on the git server yet (optional)
-- Only when the project has no repository to index, or its owner wants it on this server's git
-  server. `session_project action=list` shows `here.git`: `configured: false` -> this server has
-  none, skip; `connected: true` -> already there, go on
-- The OWNER's token: `session_project action=connect_git`. No SSH key is needed: git takes this
-  project's sessions token as its password
-- In the checkout run the command the answer gives, `curl -fsS <BASE>/connect.sh | sh -s -- <BASE> --git-only`
-  (it installs a git credential helper in this repository and holds no secret). Then
-  `git remote set-url origin <push_url>` from the answer and `git push --all origin && git push --tags origin`.
-  A `github_token` would import the GitHub repository instead, but it lands in the transcript: prefer the
-  empty repository and your checkout
-- A member's token cannot connect; once the owner has, a member runs the same `--git-only` command and
-  can fetch (and push, under a `read_write` share)
-- Continue with Step 2 (the project's
-  `knowledge.source` is now `gitabt`)
+- When the project has no repository to index, or its owner wants it on this server's git server: `session_skill name=knowledge-onboard section=connect-git`, read it whole and follow it
 
 ## Step 2: Read where the switches stand
 - `session_knowledge` `action=switches`, same `remote` (if you sent one) as Step 1. It answers
@@ -108,35 +95,7 @@ description: Switch THIS project's code index on (the project OWNER's switch) an
   whatever you do here: say so. `error` -> `action=status` says why
 
 ## Step 6: The CI reindex signal (optional)
-- Do this ONLY if this project wants its index fresh right after a merge AND `session_knowledge`
-  offers `action=signal_key` (read its description). Not offered -> skip the whole step: the
-  index still follows the default branch on the timer
-- The signal key is MINTED BY THE PROJECT, and unlike the deploy key it stays the project's own
-  act. Its private half never leaves your repository's secrets; the platform only ever receives
-  the public half
-- Work in one scratch directory of your own, inside your session scratchpad, and remember its
-  name: `SCRATCH=<scratchpad>/knowledge-onboard`; `mkdir -p "$SCRATCH"`
-- In it: `ssh-keygen -t ed25519 -N "" -C "ci@<owner>/<repo>" -f "$SCRATCH/signal"`
-- `gh secret set MCP_KNOWLEDGE_SIGNAL_KEY -R <owner>/<repo> < "$SCRATCH/signal"` — on stdin:
-  never argv, never an environment variable, never echoed
-- Submit ONLY the public half through `action=signal_key` (the contents of `signal.pub`), once.
-  A refusal `key_in_use` means that public key is already bound to another project: mint a new
-  key and submit that one; never reuse one across projects
-- The answer hands back the values the job needs: the host key line and the signal target. Set
-  the host key line first, exactly as returned:
-  `gh variable set MCP_KNOWLEDGE_KNOWN_HOSTS -R <owner>/<repo> --body '<value>'`
-- Set the signal target LAST, and only once the answer or `action=status` says the platform has
-  installed the key: the job is gated on it, so setting it earlier makes the next merge's job
-  fail with 255 (the gate variable goes last):
-  `gh variable set MCP_KNOWLEDGE_SIGNAL_TARGET -R <owner>/<repo> --body '<value>'`
-- Add the `knowledge-signal` job from `docs/KNOWLEDGE.md` ("The job") to the workflow that runs
-  on a push to the default branch, with the label of a runner of this repository that can
-  reach the signal target, in a PR of this repository like any other change. Keep its key
-  removal step and never add `set -x`
-- Verify after the platform has installed the key (status says so): the job on the next merge
-  exits `0` (queued) or `75` (already queued): both are success. `docs/KNOWLEDGE.md` lists
-  every exit code. While the index is off the signal is refused (`index_off`) and the key's
-  line leaves the host; both come back with the switch
+- When this project wants its index fresh right after a merge: `session_skill name=knowledge-onboard section=ci-signal`, read it whole and follow it
 
 ## Step 7: Clean up and say what happened
 - If Step 6 ran, delete the scratch directory by name: `rm -rf -- "$SCRATCH"`, never a glob
@@ -146,9 +105,4 @@ description: Switch THIS project's code index on (the project OWNER's switch) an
 - One `session_note` in the project's books, in English (the one of Step 4 may be it): which
   switches are on, the `deploy_key.state` reached, and whether the CI signal was set up. No key
   material beyond the fingerprint
-- To leave the index: `session_knowledge action=switch index=false` (the owner's) purges the
-  index, the mirror and the vectors (a switch-off is never limited) and the key is kept, so
-  switching it on again rebuilds from scratch and counts toward the limit. Deleting the key on
-  GitHub is a repository admin's, and the owner's key routes in the cabinet (`regenerate`,
-  `delete`) are the owner's. The platform operator's exclusion list stays the one global control
-  that is not the project's to flip
+- When asked to leave the index: `session_skill name=knowledge-onboard section=switch-off`, read it whole and follow it

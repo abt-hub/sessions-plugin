@@ -23,10 +23,7 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - `project.name` / `project.worktree` lead the result; wrong project -> the token is wrong, say so and stop
 - No `server` key -> the build is fine; say nothing about it
 - `server` is present only on a problem (`schema_version.found` != `expected`, or `head.state` != `ok`) or when named in `sections`; it = the build that ANSWERED (`version`, `started_at`, `head`, `schema_version`), not your checkout
-- `server.schema_version.found` != `expected` -> reads answer, every write is refused `schema_changed_since_start`; RECONNECT (`/mcp`)
-- `found` LOWER than `expected` -> the operator's business; say so and stop
-- Report the build in ONE line, only when `server` is present
-- If you deploy the server yourself: `session_pickup sections=["server"]` after the deploy; `server.head.short` BEHIND the commit you deployed is proof of a stale process (the sha is read when the process started) -> RECONNECT, do not re-debug the fix; EQUAL is not proof of a current build, only `server.started_at` later than the deploy is
+- When `server` is present, or you deployed the server yourself: `session_skill name=pickup section=build-problem`, read it whole and follow it
 
 ## Step 3: Read the blocks
 - A non-ledger block is whole; an empty one means nothing there, never "a slice"
@@ -48,26 +45,12 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - `invariants.active[]` = `{id, kind, title, subject}` for `do_not_touch` only; `invariants.counts` = `{kind: n}` for `kill_switch`, `policy`, `env_quirk`; `invariants.total` = all active
 - Full listing: `session_pickup sections=["invariants"]`: `active[]` adds the `kill_switch` rows (with `state` when set), `policy[]` and `env_quirk[]` = `{id, title}`
 - An invariant row is a pointer: `session_read id=inv_…` before investigating a switch or rule, and before restating it
-- `leases.held[]` = every held lease, live and expired together, grouped by target; ONE holder per target (a plain take of a held target is refused; the ledger's claims stay advisory)
-- Lease `standing`: `live`, or `expired` (an abandoned deploy that STILL KEEPS the target until released or archived; never "the target is free")
-- `purpose: experiment` -> something not main sits on that target; report it
-- Two held leases on one target (taken before leases became a lock) -> name both holders
-- `leases.archived[]` = counts + `lea_` ids; an archived lease is NOT a clean target
-- `leases.queues[]` = who WAITS for a target, `{target, window, holder_expired?, entries[]}`: `window` = `{entry, until}` when a freed target is reserved for the first in line (5 minutes), `holder_expired` = the `lea_` ids of an expired lease the first in line waits behind (the operator decides), each entry `{id (leq_), position, purpose, note, client, worktree, expires_at, standing}`. Report it; never withdraw, take or archive for anybody while orienting
+- When `leases` holds a row (`held`, `archived` or `queues` not empty): `session_skill name=pickup section=leases`, read it whole and follow it
 - `siblings[]` = other worktrees that wrote, newest `last_write` first; list none, name only one that wrote after your last handoff
 - Build, leases, claims: report them, never act on them while orienting
 
 ## Step 4: Read what the call does not return
-- Handoff: `session_read what=handoff`, or `id=hnd_…`; read it when the first step needs where the last session stopped
-- Chronicle: `session_read what=chronicle`, small `limit`, or one entry by `chr_` id
-- Held claims across the whole ledger: `session_pickup sections=["claims"]`; `claims[]` lists every claimed item whatever `ledger_limit` or priority
-- Vocabularies: `session_pickup sections=["contracts"]`; never guess an `entry_type` or `status`
-- Readable projects: `session_pickup sections=["groups"]`; needed only for a `ledger_request` or `document_request` to a `writable` mate
-- Documents and pictures of an item: `session_read id=led_…` names each document with `title`, `status`, `chars` and `sections` `[{name, chars}]`, and its active attachments (`att_` id, caption); `session_read id=att_…` shows one
-- A plain `session_read id=doc_…` costs `chars` plus a table of
-  contents of the live sections; `section=<name>` reads one section alone
-- Open a document only when the work IS its plan
-- `session_read what=document` and `what=invariant` are refused
+- When the work needs the handoff, the chronicle, every held claim, a vocabulary, the readable projects or an item's documents and pictures: `session_skill name=pickup section=more-reads`, read it whole and follow it
 
 ## Step 4b: Bring the checkout onto a fresh origin/main
 - Runs after Step 2, before Step 5, so the snapshot shows the moved state. The ONE place the Step 1 "Do NOT run `git`" and the Don't list's "Do NOT /clear, commit, push or rebuild" are relaxed: only the git commands below, nothing else
@@ -131,13 +114,7 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - Do not print `groups`
 
 ## Step 7: Familiar problem -> ask the whole estate
-- `session_search` `query=<words>` — the chronicle of EVERY project; call it when the first task looks familiar
-- Narrow with `project`, `entry_type`, `status`, `area`, `since`/`until`; failed and reverted statuses show what was TRIED
-- Each match is the WHOLE entry plus `project.name`; page with `limit` and `cursor=next_cursor`
-- `include_ledger`, `include_invariants`, `include_documents`, `include_references` (all `=true`) add their own blocks, paged by their own cursors
-- Read a hit with `session_read` and its id AND `project=<the project on that row>`; the id alone is read in YOUR books
-- `remote` / `worktree` are refused beside `project`
-- Empty -> nothing in any project; do NOT resolve into another project to look again
+- When the first task looks familiar: `session_skill name=pickup section=search`, read it whole and follow it
 
 ## Step 8: Hold the read_mark, then stand by
 - Keep `read_mark` for this session's FIRST `session_note` / `session_handoff`; every write returns a fresher one, carry the NEWEST
@@ -146,16 +123,7 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - Prompt held more than the invocation ("…and continue X") -> orient first, then do X
 
 ## Step 9: Starting work on an item = claiming it
-- Starting work MEANS `session_note` `ledger_claim` by `led_` id with the newest `read_mark`; never while orienting
-- Size `minutes` to the work: the default and the ceiling are in the description of the `minutes` field of `ledger_claim` (`session_note` schema); a default too short for a long job lapses mid-work. Renew by claiming the SAME item again before it expires (`deduped: true`)
-- Never start an item that is not in your listing; one counted in `claimed_by_others` is in hand elsewhere: report it, take the next free one
-- Race check: a claim is ADVISORY and one holder per item; a later claim overwrites, and `ledger_release` clears the item's claim whoever holds it
-- The write's `next_action` says the item "were held by somebody else and are now yours" (or `changed_since.ledger_claimed_by_others` names it) -> you lost: `ledger_release` now, do NOT work on it (the winner renews its own by claiming again)
-- Otherwise `session_pickup sections=["claims"]` and find the item in `claims[]`:
-  - `claim_standing: held` and YOUR `claimed_client` / `claimed_worktree`: yours, work on it
-  - Absent, or NOT `held` under your pair (`expired`): a loser's release wiped your claim; claim it AGAIN and re-check
-  - `held` under ANOTHER pair: a later claimer overwrote you; Do NOT release, it clears THEIR claim; wait a short while and read again; free by then -> claim again; the foreign claim still LIVE after that wait -> it is theirs, stop and report
-- Finished -> `ledger_close` (releases the claim); stopped unfinished -> `ledger_release`; a claim left behind hides the item from other pickups until it expires
+- When you start work on an item: `session_skill name=pickup section=claim`, read it whole and follow it
 
 ## Don't
 - Do NOT `/clear`, commit, push or rebuild

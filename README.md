@@ -42,7 +42,9 @@ Every skill is a slash command named `/sessions:<skill>`.
 
 ## What the skills send to the books
 
-The skills call the project's `sessions` server and write what the session records: chronicle
+The skills call the project's `sessions` server and write what the session records. A rare
+branch of a skill (failure handling, one mode's long procedure) is not in the plugin: the skill
+reads it from that server when a run takes it (`session_skill`). They write chronicle
 entries, ledger items, handoffs, invariants, documents and attachments that you or the agent
 put in a `session_note` or `session_handoff`, with the project, client name and checkout path
 that name where they came from. `askme` and `pickup` read the books back; `sweep` writes a report, and

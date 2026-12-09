@@ -154,18 +154,7 @@ question to the operator
   `resolution`. Prefer the `led_` id: a close by text misses on one drifted character. Abandoned
   without being done -> `state` = the dropped one (`contracts`, `ledger.state`), never the
   finished one
-- A `ledger_request` YOU filed into another project and no longer need: `ledger_close` with
-  `project=<that project>`, `id`, `state` = the dropped one, `resolution` (required). Refused
-  with `ledger_item_claimed` while the owner holds a live claim; by `id` only; reaches only
-  what you filed
-- An item with `untrusted: true` (filed through an intake key) is closed or dropped WITH
-  `reply_to_requester`: plain text for the outside user, 1-2000 chars, no internal detail; it is
-  sent to them. `resolution` stays internal. On any other item `reply_to_requester` is refused
-- A merge of two items is amending one onto the other's wording and closing the OTHER in the same
-  call (two open items may not carry one text)
-- Closing an `UMBRELLA —` card: prune its list via the operator (nobody present: leave it open);
-  drop a card with a live foreign claim; then close it and every `led_…` it lists in the same
-  call, each `resolution` naming the umbrella
+- When closing a `ledger_request` you filed elsewhere, an `untrusted: true` item, one of two merged items or an `UMBRELLA —` card: `session_skill name=handoff section=close-special`, read it whole and follow it
 
 ### `ledger_claim[]` / `ledger_release[]` — advisory marks on the ITEM
 - A claim reserves nothing and refuses nobody: it says "I am on `led_…`". Use the `led_` id (`text`
@@ -200,96 +189,22 @@ question to the operator
   "held by <holder>" (its `claimed_client` / `claimed_worktree`)
 
 ### `ledger_amend[]` — reword an item and KEEP ITS AGE
-- Reword by `led_` id with `edits: [{old, new}]` (each `old` occurs exactly once, else
-  `edit_not_found` / `edit_ambiguous`), or `text`, which REPLACES whole. Never close and re-open
-  to reword: that resets `opened_at`, `opened_date`, `handoffs_seen` and mints a new id
-- Reschedule with only `id` + `start_on`. Re-anchor with `id` + `anchors` and NO `text` (replaces
-  the whole set, `[]` clears). `blocked_by` the same: replaces the set, `[]` clears
-- Re-prioritise with only `id` + `priority` (the `ledger_open` values), or `clear_priority: true`
-  to set it to null; both together are refused. The old value comes back in the top-level
-  `priority_superseded: [{id, priority}]`. With `project=` it changes your `requested_priority`
-  on the item you filed there, never their `priority`. Id, age, claim and document links stay
-- The replaced wording comes back in `superseded` and is kept in NO book: put it in a
-  `chronicle[]` entry of the same call if it matters
-- Order in one call: release -> close -> AMEND -> open -> claim. A release reads the OLD wording, a
-  claim the NEW; closing the item you amend in the same call cannot work (closed items cannot be
-  reworded): one verb per item per call. By `led_` id the wording does not matter
-- With `project`, it corrects a `ledger_request[]` YOU filed on THEIR tail (their exact name; only
-  items your project filed there, only while open): use it instead of a second "ignore the first
-  one". The owner is not told and sees it at their next pickup
+- When the call carries `ledger_amend[]`: `session_skill name=handoff section=ledger-amend`, read it whole and follow it
 
 ### `ledger_request[]` — a defect in ANOTHER project, filed on its tail
-- `project` (its exact name from `session_project action=list`, or its remote URL), `text` that
-  stands alone (the owner has no other context), `priority` (your word, it does not order their
-  tail). Naming THIS project is refused. A label reaching no project or two refuses the WHOLE
-  payload, nothing written: take the name before building the call
-- `deduped: true` = they already had it open: correct, do not reword and retry. No reply verb:
-  read what they decided with `session_read` and `project=`
+- When the call carries `ledger_request[]`: `session_skill name=handoff section=ledger-request`, read it whole and follow it
 
 ### `invariants[]`
-- Only when the session established or ended one: `kind`, `title`, `body`, optional `subject`
-  (repository-relative path), optional `state` (kill_switch only)
-- Look for an existing one first: `session_pickup sections=["invariants"]` (pointers) or
-  `session_search include_invariants=true`; `session_read` the `inv_` id before restating
-- `(kind, title)` is the identity: same fact = same pair; restating updates it, never doubles it
-- `body` is replaced whole: carry the old text over; never write one from the title alone
-- `subject` is replaced too: omitted = cleared; carry the old one over
-- Fact about a live system: put the date and who confirmed in `body`
-- `kill_switch` `title` names the switch, not its state; the state goes to `state`
-  (≤80 characters, with a date; over -> refused, never cut; other kinds -> refused)
-- Restating a `kill_switch` that holds a `state`: send `state` (the current one, or `""` to
-  clear); omitted -> `state_required`, nothing written. Not needed when retiring. `null` =
-  omitted
-- Retire with `status: retired` and a `retired_reason` (≥10 characters) saying WHY it stopped
-  holding. A wrong kind cannot be moved: retire it and re-record it, same call
+- When the session established or ended an invariant: `session_skill name=handoff section=invariants`, read it whole and follow it
 
 ### `documents[]` and links — long text the ledger must not hold
-- For text that outlives the session and is too long to read at every pickup (plan, design,
-  context for another machine). A task that fits a line is a `ledger_open[]` item; a standing rule
-  an invariant
-- `title` + `body` (3..60000 characters; over -> refused, never truncated: file the rest as
-  `section="<name>"` records of the same document, ≤20, main body first), or `edits` instead of
-  `body`. `title` IS the identity: the same title rewrites the document, so reuse it exactly
-- A NEW title needs an OPEN item of this project: `ledger_ids` (`led_` ids) or `ledger_open_index`
-  (0-based positions in this call's `ledger_open[]`), else `document_link_required`; ≤8 links per
-  record, none on a `section` record. File the plan BEFORE its item closes (`link_item_not_open`)
-- `document_link[]` / `document_unlink[]` `{doc_id, led_id}` move a document between items without
-  resending it; links run BEFORE unlinks, so `[link B]` + `[unlink A]` works even off its only link
-  (the LAST link is otherwise refused, `last_document_link`)
-- Closing the last open item archives its documents (text kept; `documents_archived` names them).
-  `documents[]` has no `status` field
-- `document_request[]` (`session_note` only) files a document into another project
+- When the session has text that outlives it and is too long to read at every pickup (plan, design, context), or the call carries `documents[]`, `document_link[]` or `document_unlink[]`: `session_skill name=handoff section=documents`, read it whole and follow it
 
 ### `attachments[]`, `attachment_archive[]`, `attachment_caption[]` — pictures only
-- `attachments[]`: `attached_id` (existing `chr_`/`led_`/`doc_`/`hnd_`), `media_type`, `caption`. Answer: per picture `id` + `upload_url` + `expires_at` (15 min). Then `curl -T <file> <upload_url>`. Invisible until uploaded. Expired -> attach again. Max 10 per call, 5 MB each, png/jpeg/gif/webp. A log or diff is a document
-- `attachment_caption[]` `{id: att_…, caption}` replaces a caption
-- `attachment_archive[]` `{id: att_…, note ≥10 chars}` only takes the picture off future pickups;
-  `session_read` still returns it and its caption, so when the caption itself leaked something ALSO
-  send `attachment_caption[]`. There is no un-archive
+- When the call carries `attachments[]`, `attachment_archive[]` or `attachment_caption[]`: `session_skill name=handoff section=attachments`, read it whole and follow it
 
 ### `lease_take[]` / `lease_release[]` / `lease_archive[]` / `lease_withdraw[]` — one holder per target, a queue
-- `lease_release[]` is the ordinary end-of-session record: ONE of `id` (the `lea_` id from
-  `leases.held`) or `target`, plus `note` on what ended up there. One entry per lease: the same
-  `target` twice releases ONE lease and the repeat is `id: null`; with a live `release` over an
-  older `experiment` add `purpose`, or the NEWEST held lease is released
-- `lease_take[]` at the end is unusual and deliberate (a deploy still in flight): `target`,
-  `purpose` (`release` or `experiment`), `minutes` 1..1440 (default 30, honest and short), `note`.
-  NEVER to record a finished deploy: that is a `chronicle[]` entry. ALWAYS send `worktree`: the
-  holder of a lease is (client, worktree)
-- A plain `lease_take[]` of a target that is held (live OR expired and not released/archived) or
-  reserved for another's grant window is REFUSED `lease_target_busy`, and the WHOLE handoff rolls
-  back with it (nothing is written; the corrected call is safe to repeat). A release and a plain
-  take of one target in one call is refused too when somebody is queued. So a handoff never
-  carries a plain take of a target you have not just seen free
-- `queue: true` (+ `queue_minutes` 1..1440, default 120) waits in the target's FIFO queue instead:
-  free target -> you hold it; busy -> the row's `id` is a `leq_`, with `queue`, `subscription` and
-  `wait_command`. NEVER queue at the end of a session: nobody is left to run the wait, and a queue
-  entry is not a handoff. Queue in a `session_note` mid-session (orchestrate does)
-- `lease_withdraw[]` `{id: leq_…, note?}` leaves the queue (yours, or one found abandoned;
-  attributed). `id: null` -> matched nothing (unknown or already ended)
-- `lease_archive[]` `{id: lea_…, note ≥10 chars}` puts away an EXPIRED lease without claiming the
-  target is clean: for somebody else's old lease you cannot check, where a release would be a
-  lie. Never for your own finished lease (release it)
+- When the call carries `lease_take[]`, `lease_release[]`, `lease_archive[]` or `lease_withdraw[]`: `session_skill name=handoff section=leases`, read it whole and follow it
 
 ## Step 4: Report what the write returned
 - Dedupe is REPORTED, not retried: every record returns `id` and `deduped`; say how many already
@@ -308,23 +223,7 @@ question to the operator
 
 ## Step 5: Report `changed_since` — the point of the mark
 - `changed_since` absent -> no other worktree wrote since your `read_mark`
-- Present -> only its non-empty sections are there; report, in a line or two:
-  - `ledger_closed_by_others[]` — items you thought open, closed elsewhere
-  - `ledger_opened_by_others[]` — items added since your read (requests another project filed land
-    here too); `state` says whether it is already closed
-  - `ledger_amended_by_others[]` — items REWORDED or re-prioritised elsewhere since your read:
-    `id`, `seq`, new `extract`, `chars` and `priority` (and `requested_priority` on a request that
-    has one), who (`amended_worktree` / `amended_client`). `session_read` the `led_`
-    id before acting on a wording you read earlier. Your own amends are not listed
-  - `ledger_claimed_by_others[]` — items somebody TOOK in hand since your read, with the holder and
-    `claim_standing` (`held` or `expired`). Takings only: releases and renewals do not appear, so
-    `expired` is not proof its holder is gone
-  - `chronicle_added_by_others` — `count` plus the newest themes
-  - `handoff_written_by_others` — another worktree's handoff is now the latest, with its id
-  - `invariants_changed[]` — may name one you set earlier yourself (no worktree column)
-- The other sections exclude your own `(worktree, client)` pair; a change in the SAME second as
-  your read is not reported. Your write landed anyway (last-writer-wins): open what is named with
-  `session_read` before calling your handoff the whole story
+- When `changed_since` is present: `session_skill name=handoff section=changed-since`, read it whole and follow it
 
 ## Output (one line)
 - "Session handoff recorded (`hnd_…`): N chronicle entries, N opened, N closed. Ready for `/clear`."

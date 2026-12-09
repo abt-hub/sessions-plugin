@@ -141,16 +141,7 @@ Set each agent's model explicitly; never inherit yours.
    it, open nothing
 
 # Group references (interfaces shared with the projects of the groups)
-Find a reference ONLY by `session_search` with `include_references=true`.
-1. Lookup, yourself, never an agent, when the task touches another project (named in the task, the
-   card or its DECISIONS, or `requested_by_project` on the row): `session_search`
-   `include_references=true` `project=<mate>`, read `session_read id=ref_…`, put the `ref_` id and
-   the relevant part in the agent's brief
-2. Publish, yourself, at the `publish` step (none in the pipeline: after the merge), when the merge
-   touched a file named in `published_references`, as the slot says. By hand: `session_note`
-   `references[]` with the whole file as `body`, the merge sha as `source_sha`, the path as
-   `source_path`, the same `title`; over 60000 characters: ordered parts, one keeping the plain
-   title. Slot "none": skip. Slot missing and an interface others call changed: ask the operator
+- When the task touches another project, or the merge touched a file named in `published_references`: `session_skill name=orchestrate section=group-references`, read it whole and follow it
 
 # Claiming a ledger item
 Claim a ledger item (`led_…`) before an agent starts on it. Use the same `worktree` in every call.
@@ -234,13 +225,7 @@ Pass these rules in every agent brief.
         default; none in the slot: "Project rules"). `lea_`: held, go on. `leq_`: queued, no merge;
         run its `wait_command` as ONE background Bash (`run_in_background`) or `Monitor`
         (`timeout_ms` = `monitor_timeout_ms`)
-     b. Act on its line. `granted`: `lease_take` again in 5 minutes; a missed window: step a
-        again. `holder_expired`: stop, tell the operator the `lea_` id; archive on their word.
-        `dropped`: `missed`, `lapsed` queue again or ask; `taken`, `withdrawn` over. `expired`,
-        or any end with no line (a Monitor timeout), else: `TaskStop` the old wait, step a again
-        (renews the entry in place, keeps the place). No python3 or 2 `connect_failed`:
-        `session_read id=leq_… wait=50`, repeated, `retry_after_s` apart
-     c. Merge abandoned while queued: `TaskStop` the wait, `lease_withdraw` `{id: leq_…}`
+     b-c. When `lease_take` answered `leq_` (queued): `session_skill name=orchestrate section=merge-queue-wait`, read it whole and follow it
    - Between `lease_take` and `lease_release` make no git, gh or `session_git` writes of your own
      beyond the pipeline's steps, the slots and "Standing approval"
    - **Outcomes**, when the last step ends or a step ends the run, and the slot "Deploy watch"
@@ -248,17 +233,7 @@ Pass these rules in every agent brief.
      standing approval release a lease kept below only by "Declared rollback":
      - merged, and the deploy green where the pipeline watches it (and `rollout`, where it stands,
        done): `lease_release` (sha, run number)
-     - nothing merged (red CI, no result in the bound, conflict, merge rejected): `lease_release`;
-       fix and push if needed, then run the pipeline again from its first step; the merge command
-       is spent (the menu at once when nothing changed). Under a standing approval: "Bounds"
-     - the call was wrong and nothing ran: `lease_release`, fix the call; the merge command still
-       holds (restart at `lease`; none in the pipeline: at the failed step)
-     - merged or possibly merged and the deploy or `rollout` not found, not finished, red or
-       unknown; or no result at all (call cut off): emergency question, stop (the loop too); do not
-       fix, do not repeat, do NOT `lease_release`: keep the lease as the signal until the operator
-       decides. The logs: Quality control 4
-     - any outcome not listed: as unknown; release a lease only after green, nothing merged,
-       nothing ran, or by the slot
+     - When the outcome is anything else (nothing merged, wrong call, merged with deploy or `rollout` red or unknown, no result): `session_skill name=orchestrate section=failed-outcomes`, read it whole and follow it
 3. Build images only from a clean copy of the pushed commit. Before replacing a running image check
    its commit is an ancestor of the new one (`git merge-base --is-ancestor`); not an ancestor: stop
    and ask
@@ -303,34 +278,7 @@ Pass these rules in every agent brief.
    select:mcp__sessions__session_knowledge,mcp__sessions__session_code."
 
 # Standing approval
-Use only in /orchestrate runs, and only when `session_pickup sections=["slots"]` at the start says
-`merge_approval` `standing`. "Under a standing approval": merge this PR by the check below; the
-operator's merge command for it replaces the check and is spent as always. Anything below not met:
-the PR menu. A PR that got the menu, or that the operator refused: merge only on the operator's
-command; a menu marked `judge could not run` binds only once the operator refused it.
-- Precondition, hard: the PR's claimed card has a DECISIONS document linked by /askme before this
-  run (never write, link or extend one to qualify); the PR's base is the default branch
-- Never pass a tail (work neither that card nor document names) by the check: give it the PR menu,
-  within the OWN text of `tails` (a criterion and a number of PRs; else none)
-- The check; take the judge's answer, never yours:
-  1. `session_pickup sections=["slots"]`: `standing`
-  2. The judge, by `merge_judge_block` of the `session_skill` answer (no block: the PR menu): `auto`
-     approves this head sha only
-- Run 1 again before `lease_take`, 1 and 2 before every merge call (a repeat too); pin that head sha
-  in the merge call. Not approved under the lease: `lease_release`, then the menu ("Merge" restarts
-  at `lease`, without it at the failed step). But not approved after a merge call with no definite
-  answer (`git_outcome_unknown`, 502, cut off): unless merged, "possibly merged", keep the lease,
-  emergency question
-- Bounds: red `ci_wait`: re-run each red run once per head sha (`session_git action=run_rerun`, or
-  by the slot "CI"), wait again; not started, unknown or still red: "nothing merged", diagnosis.
-  After "nothing merged" run the check only for a pushed fix (not a rebase or retry). Two fixes
-  failed: stop this PR, report, release the card (a tail: `ledger_open` instead)
-- Declared rollback (under a standing approval; deploy red, rollback CONFIRMED by the deploy itself,
-  the OWN text of "Deploy watch" releases the lease): `lease_release` (note "rolled back"), no later
-  step, PR set aside, operator told as the slot says, else emergency question. After it, or a
-  `rollout` not done, stop using standing for the run
-- Tails (slot set; also under `per_pr`): first the duplicate check (Quality control 7); do what
-  the slot's own text allows; `ledger_open` the rest
+- When the slots set `merge_approval` `standing` or `tails`, or the pipeline reaches `rollout` (`merge_judge_block` stays in the `name=orchestrate` answer, never in the section): `session_skill name=orchestrate section=standing-approval`, read it whole and follow it
 
 # Deploy
 - Automatic deploy: rule 6, no sudo. Otherwise exit the worktree; sudo only with the operator's
