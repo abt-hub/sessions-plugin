@@ -12,6 +12,6 @@
   "network": {
     "hosts": ["sessions.abt.nz", "git.abt.nz"]
   },
-  "privacyPolicyUrl": "https://abt.nz/privacy",
-  "supportUrl": "https://abt.nz/support"
+  "privacyPolicyUrl": "https://abt.nz/sessions/en/privacy/",
+  "supportUrl": "https://abt.nz/sessions/en/support/"
 }

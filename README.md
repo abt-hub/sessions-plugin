@@ -70,8 +70,8 @@ The books are stored by the sessions server (sessions.abt.nz) in its own databas
 project on the git server, its repository on git.abt.nz. You can
 delete a project, and with it its books, in the abt.nz cabinet; a deleted project can be
 restored for 7 days. The plugin keeps nothing else, except the merge judge cache above, which
-you may delete at any time. The privacy policy is at https://abt.nz/privacy and support is at
-https://abt.nz/support.
+you may delete at any time. The privacy policy is at https://abt.nz/sessions/en/privacy/ and
+support is at https://abt.nz/sessions/en/support/.
 
 ## Machines that already have stubs
 
