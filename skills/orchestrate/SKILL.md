@@ -276,6 +276,10 @@ Pass these rules in every agent brief.
    changes, when the index did not answer, or to edit it. On an unmerged branch use the index for
    everything outside your own diff. Load the tools with ToolSearch
    select:mcp__sessions__session_knowledge,mcp__sessions__session_code."
+9. Bash output. Copy this clause VERBATIM into the brief of EVERY agent: "Keep Bash output small:
+   pipe through head, tail or grep, use quiet flags (`-q`, `--quiet`, `pytest -q --tb=short`),
+   never print a whole log or file; when tests fail, read only the failing tests' part of the log.
+   Return a short summary, not raw output."
 
 # Standing approval
 - When the slots set `merge_approval` `standing` or `tails`, or the pipeline reaches `rollout` (`merge_judge_block` stays in the `name=orchestrate` answer, never in the section): `session_skill name=orchestrate section=standing-approval`, read it whole and follow it
