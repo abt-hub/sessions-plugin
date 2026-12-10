@@ -57,8 +57,11 @@ the result or the slot's bound; `session_git` waits: "Waiting on a run"
 # Agent models
 Set each agent's model explicitly; never inherit yours.
 - haiku: code search, reading and summarising, running tests/linters/builds, "is the task still
-  current", template edits
-- sonnet: implementation, tests, refactoring, ordinary debugging; the main model
+  current", template edits; implementation of a SIMPLE task
+- SIMPLE: one module, a clear check in the brief, no network, concurrency, security/auth,
+  data/migrations or public API; classify each task yourself
+- sonnet: implementation of every other task, tests, refactoring, ordinary debugging; the main
+  model; a SIMPLE task after one haiku failure (red check or rejected review)
 - opus: architecture, decomposition, debugging after a sonnet failure, correctness review
 - fable: only the final security review of changes to authentication, authorization, payments,
   secrets, public endpoints, sudo or system settings; at most once per session, only those diffs;
