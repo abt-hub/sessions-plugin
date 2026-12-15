@@ -33,18 +33,14 @@ test -x "$ROOT/scripts/sweep-tools.sh" && echo "detectors: yes" || echo "detecto
 - There is no layout to find. The books live in a SQLite database behind the sessions MCP
   server, not in files under `$ROOT`, so nothing in this skill reads or writes one
 - **The INVARIANTS are the do-not-touch list, and a sweep is exactly the operation they exist
-  to stop.** `session_pickup` returns `invariants.active[]` as an INDEX of the `do_not_touch`
-  rules — `{id, kind, title, subject}` and NEVER a body. Use this session's pickup if you
+  to stop.** `session_pickup` returns `invariants.active[]` as an INDEX of every active invariant
+  — `{id, kind, title}` and NEVER a body or a `subject`. Use this session's pickup if you
   have it; otherwise call `session_pickup` now, which is read-only and safe to repeat
 - Every rule of kind `do_not_touch` outranks every finding below, whatever the detectors say
-- The index does NOT tell you what a rule says. A rule whose `subject` is at, under, or beside
+- The index does NOT tell you what a rule says. A `do_not_touch` rule whose title points at, under, or beside
   the area you are about to sweep is read WHOLE — `session_read` with its `inv_` id — BEFORE
   you scan, not after a candidate has been proposed
-- Why this beats the `PROJECT_STATE.md` do-not-touch list it replaces: a rule is one record
-  with a `subject` that NAMES the path it is about, so the ones that bear on this area are
-  picked out instead of read for; it arrives in front of you at every pickup instead of having
-  to be remembered; and it is in the books, so it merges between worktrees rather than existing
-  only in the checkout that happens to hold the file
+- Pick the rules that bear on the area by title; `session_read` each by its `inv_` id and read its `subject`
 
 ## Step 1: Pick the area
 The coverage map is read and compared by YOU with plain git, one short command per step.

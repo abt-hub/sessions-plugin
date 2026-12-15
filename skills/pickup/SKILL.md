@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: Reorient at the start of a fresh session — ONE read-only `session_pickup` call (the one exception: a guarded move onto a fresh `origin/main`, only when nothing can be lost) against the sessions MCP server returns the project, git state, an INDEX of the open ledger (this project's items and the requests another project filed against it, at most 10 rows each, most urgent first), the held deploy leases, the active invariants (`do_not_touch` rows, the other kinds counted), the sibling worktrees that wrote recently and `read_mark`. An INDEX ROW means the record is in the books WHOLE — its text comes only from `session_read` and the row's `led_` or `inv_` id. The handoff and the chronicle are NOT in it — `session_read` reads them on demand. Turn that into where you left off / what is live / pending / do-not-touch / first step, and run the project's own `session-snapshot.sh` when it keeps one, because these books are HISTORY and no read of them is the live picture. Use after /clear or at the start of any session; safe to repeat after a compaction.
+description: Reorient at the start of a fresh session — ONE read-only `session_pickup` call (the one exception: a guarded move onto a fresh `origin/main`, only when nothing can be lost) against the sessions MCP server returns the project, git state, an INDEX of the open ledger (this project's items and the requests another project filed against it, at most 10 rows each, most urgent first), the held deploy leases, the active invariants (every kind, as `{id, kind, title}` rows), the sibling worktrees that wrote recently and `read_mark`. An INDEX ROW means the record is in the books WHOLE — its text comes only from `session_read` and the row's `led_` or `inv_` id. The handoff and the chronicle are NOT in it — `session_read` reads them on demand. Turn that into where you left off / what is live / pending / first step, and run the project's own `session-snapshot.sh` when it keeps one, because these books are HISTORY and no read of them is the live picture. Use after /clear or at the start of any session; safe to repeat after a compaction.
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
@@ -42,9 +42,8 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 - A claim is ADVISORY: never call an item locked
 - Reword a wrong item with `session_note` `ledger_amend`, never close + reopen; do it when acting, not while orienting
 - Future `start_on` items are neither listed nor counted; `session_read what=ledger` shows them
-- `invariants.active[]` = `{id, kind, title, subject}` for `do_not_touch` only; `invariants.counts` = `{kind: n}` for `kill_switch`, `policy`, `env_quirk`; `invariants.total` = all active
-- Full listing: `session_pickup sections=["invariants"]`: `active[]` adds the `kill_switch` rows (with `state` when set), `policy[]` and `env_quirk[]` = `{id, title}`
-- An invariant row is a pointer: `session_read id=inv_…` before investigating a switch or rule, and before restating it
+- `invariants.active[]` = `{id, kind, title}` for EVERY active invariant (`kill_switch` also `state` when set); `invariants.total` = their count
+- Scan every title; `session_read id=inv_…` whole for each that bears on the task or on how to work with the operator (language, style), before acting, investigating a switch or rule, or restating it
 - When `leases` holds a row (`held`, `archived` or `queues` not empty): `session_skill name=pickup section=leases`, read it whole and follow it
 - `siblings[]` = other worktrees that wrote, newest `last_write` first; list none, name only one that wrote after your last handoff
 - Build, leases, claims: report them, never act on them while orienting
@@ -99,9 +98,6 @@ description: Reorient at the start of a fresh session — ONE read-only `session
 <"T total open" per block, "+M older open items not shown" when has_more>
 <"C in hand elsewhere (not listed)" when claimed_by_others > 0>
 <"B waiting on blockers (not listed)" when blocked > 0>
-
-## ⚠ Do not touch
-<invariants.active: kind + title of each `do_not_touch`; `invariants.counts` in one line ("+N kill_switch, M policy, K env_quirk: sections=[\"invariants\"] lists them")>
 
 ## Suggested first action
 <an item free or yours; never one claimed live by someone else>
