@@ -54,7 +54,7 @@ back to you through `session_knowledge`; switching it off purges the index. Noth
 outside those calls.
 
 The plugin has one hook, `UserPromptSubmit`, that names the Claude Code session after the topic
-`askme` states. `askme` writes the topic to a file `session-title` in the session's scratchpad
+`askme` settles. `askme` writes the topic (and does not say it in chat) to a file `session-title` in the session's scratchpad
 directory; the hook (`hooks/session_title.py`, standard library only) reads only that file, writes
 only `session-title.applied` beside it (via a temporary sibling file), sends nothing anywhere, and sets the session title to
 `<repository>_<worktree> / <topic>` (the worktree name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.

@@ -51,12 +51,15 @@ The task to settle: $ARGUMENTS
 - `dense.status` not `complete` / `partial`: repeat with literal token queries (`mode=literal`,
   one word or phrase each); tell the operator the lookup ran on words only
 
-## Step 2: Say the topic of task in 2-4 words. Say how you understand the task
+## Step 2: Write the topic to the file. Say how you understand the task
+- FIRST, before any text to the operator: write `<topic>` as one line to `<scratchpad>/session-title` with the Write tool
+  - `<topic>`: 2-4 words in the operator's language
+  - `<scratchpad>`: the session's scratchpad directory named in the system prompt; none named -> skip the file
+  - Never say the topic in chat
 - Briefly, in plain words: what is wanted and what the outcome would be
 - Add the findings: "found `led_…`: settled X; also closable / affected / stale: `led_…`?"; none -> say none
 - No file list, no plan, no solution; the operator corrects this first
-- The topic: 2-4 words in the operator's language, as said. Say it as plain text, and write it as one line to `<scratchpad>/session-title`, where `<scratchpad>` is the session's scratchpad directory that Claude Code names in its system prompt. The sessions hook names the session after it on the operator's next typed message (the remote view loses the plain-text line); without the hook the file does nothing. No scratchpad named -> skip the file, say the topic only
-- The restated understanding stays plain text, before the first question. No topic tag in `AskUserQuestion` questions
+- The restated understanding stays plain text, before the first question. No topic in `AskUserQuestion` questions
 - Then go straight to the first question; do not ask permission to ask
 
 ## Step 3: Ask, ONE question at a time
