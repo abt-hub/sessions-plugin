@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: End a session so a fresh one can resume — ONE `session_handoff` call against the sessions MCP server writes a POINTER, not a report (a lede of at most 1,200 characters that RANKS and CONNECTS, plus the ordered `next_start`), and in the same transaction appends chronicle entries, opens/closes/claims/releases/rewords ledger items, files a request against another project, records invariants, documents, attachments and deploy leases. Carry the newest `read_mark`; `changed_since` reports what other worktrees did meanwhile. Commit your code first. Use at the end of any non-trivial session before /clear; mid-session records go to `session_note`.
+description: "Use at the end of any non-trivial session before /clear, or when asked to hand off or end the session. Writes ONE `session_handoff` call: a short pointer for the next session (lede, `next_start`) plus the chronicle, ledger, invariant and document records. Mid-session records go to `session_note`."
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded

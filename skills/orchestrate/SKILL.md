@@ -1,11 +1,9 @@
 ---
 name: orchestrate
 description: >-
-  Start a session of an agent orchestrator for the user's task. Works only as the FIRST word of a
-  message (the skill is `disable-model-invocation`; a later /orchestrate, in the plugin
-  /sessions:orchestrate, silently does not fire). The project's steps come from their slots in the
-  books, else `.claude/orchestrate.md`, else "## Orchestrate" in CLAUDE.md; the merge order only
-  from the slot `merge_pipeline` (else the server's default), never from a file.
+  Use as `/orchestrate [task statement]`, only as the FIRST word of a message
+  (`disable-model-invocation`). Runs the task as an agent orchestrator: multi-agent Workflow,
+  quality control, PR and merge pipeline by the project's rules.
 disable-model-invocation: true
 argument-hint: "[task statement]"
 ---
@@ -93,8 +91,8 @@ Set each agent's model explicitly; never inherit yours.
   action=set_slots, only on the operator's direct command and never on the agent's own
   initiative; the abt.nz cabinet has no such switch. The other opt-in
   slots too only on the operator's direct command; never "fix" a classifier
-- Take the merge order only from `project_slots.pipeline` (its default when unset, also with
-  rules from a file)
+- Take the merge order only from `project_slots.pipeline` (slot `merge_pipeline`; its default when
+  unset, also with rules from a file)
 - Read `session_git_block` and `merge_judge_block` of the `session_skill name=orchestrate` answer
   whole. This text not from a `session_skill` answer (the plugin's skill): call `session_skill
   name=orchestrate-slots` first; take its `project_slots` as the rules. `flags.session_git` → read

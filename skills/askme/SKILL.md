@@ -1,6 +1,6 @@
 ---
 name: askme
-description: Settle a task with the operator BEFORE any development starts — read the task whole (a ledger item by its `led_` id, a document, or the prompt), say in plain words how you understand it, then ask questions about THIS task ONE at a time, a recommended option first, never a question the code or the books can answer. When none remain, restate the outcome and record it ONCE in ONE `session_note`, a NEW document `DECISIONS — <topic>` linked to the task's ledger card, with the card pointing at it. Offers an optional independent `fable` review for a complex task. Writes no chronicle entry and no code, claims the card at settlement (`ledger_claim`) and does not start development, which starts only on the operator's command. Use at the start of a task that is not yet pinned down, as `/askme [led_… | task text]`.
+description: "Use as `/askme [led_… | task text]` at the start of a task that is not yet pinned down. Settles the task with the operator before any development: asks questions one at a time, then records the outcome once in a `DECISIONS — <topic>` document linked to the task's ledger card. Writes no code and does not start development."
 argument-hint: "[led_… | task text]"
 ---
 

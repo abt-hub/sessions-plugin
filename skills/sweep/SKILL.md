@@ -1,6 +1,6 @@
 ---
 name: sweep
-description: "Code-level cleanup with a coverage map — scan ONE area of a git repository for dead code, duplication and stale tests, report, and remove only what a SEPARATE, confirmed invocation approves. Evidence comes from the detectors the project declares in its own `scripts/sweep-tools.sh` and never from a guess about reachability: a symbol dispatched through a registry, reflection or a string lookup has no static caller BY CONSTRUCTION, so an empty search may only REFUTE a candidate and can never prove one dead. Coverage is one row per area in `docs/SWEEP_MAP.md`, staleness is counted in COMMITS and never in days, and the agent reads that map and discovers areas with plain git (no MCP server, no database); this project's INVARIANTS of kind `do_not_touch` outrank every finding. A SCAN records itself in the books by ONE `session_note` — the report as a `documents` record linked by `ledger_open_index` to the scan's own item, plus ONE `ledger_open` per SCAN and never per finding — and it writes no `chronicle` entry, because a scan changed nothing. A REMOVAL that happened is recorded by a second `session_note`: a `Refactor` entry, the scan's own item closed with its reason (which archives the report), and a `ledger_open` for anything deferred. Use when asked to clean up, prune, remove dead code, de-duplicate or drop stale tests in a NAMED area; never both scan and remove in one invocation."
+description: "Use when asked to clean up, prune, remove dead code, de-duplicate or drop stale tests in a NAMED area of a git repository. Scans one area with the project's own detectors and reports; removal needs a separate, confirmed invocation (never scan and remove in one)."
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
@@ -196,6 +196,9 @@ Detectors: <scripts/sweep-tools.sh | none — manual, narrower>   Baseline tests
 - <symbol> — <reason, quoted from the map>
 ```
 - Every `session_note`: carry the newest `read_mark` (`session_pickup sections=["read_mark"]` if you hold none).
+- A SCAN records itself in the books: ONE `session_note`, the report as a `documents` record
+  linked by `ledger_open_index` to the scan's own item, plus
+  ONE `ledger_open` per SCAN and never per finding; no `chronicle` entry
 - When the scan found something: `session_skill name=sweep section=persist-findings`, read it whole and follow it
 - Then write the map row (Step 7) and STOP. A scan changes no code, ever
 - Nothing found -> say "clean", write the row, and open NO item: there is nothing to decide. A
@@ -224,6 +227,8 @@ Detectors: <scripts/sweep-tools.sh | none — manual, narrower>   Baseline tests
   e.g. `permanent — reached by name through the adapter registry`. Never on your own judgement
 - Commit the row. It is a tracked file: uncommitted, it dirties the tree for everyone, and it
   aborts the next invocation's backup gate
+- A REMOVAL that happened is recorded by a second `session_note`: a `Refactor` entry, the scan's own item
+  closed with its reason, and a `ledger_open` for anything deferred
 - When this invocation is a REMOVAL: `session_skill name=sweep section=record-removal`, read it whole and follow it
 - A SCAN produces no chronicle entry. A scan is not history: it changed nothing
 

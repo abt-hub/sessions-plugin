@@ -1,6 +1,6 @@
 ---
 name: ledger
-description: "File ONE item on this project's pending ledger from the operator's text, fast and without investigation — ONE `session_note` call with ONE `ledger_open`, in the current project only, priority chosen from the text alone, no claim, no anchors. Use as `/ledger <text>`, or when asked in words to add a task to the ledger (\"add a task to the ledger: ...\")."
+description: "Use as `/ledger <text>`, or when asked in words to add a task to the ledger (\"add a task to the ledger: ...\"). Files ONE item fast: one `session_note` with one `ledger_open`, priority chosen from the text alone, no investigation, no claim."
 argument-hint: "<text of the item>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: "Reorient at the start of a fresh session — ONE read-only `session_pickup` call (the one exception: a guarded move onto a fresh `origin/main`, only when nothing can be lost) against the sessions MCP server returns the project, git state, an INDEX of the open ledger (this project's items and the requests another project filed against it, at most 10 rows each, most urgent first), the held deploy leases, the active invariants (every kind, as `{id, kind, title}` rows), the sibling worktrees that wrote recently and `read_mark`. An INDEX ROW means the record is in the books WHOLE — its text comes only from `session_read` and the row's `led_` or `inv_` id. The handoff and the chronicle are NOT in it — `session_read` reads them on demand. Turn that into where you left off / what is live / pending / first step, and run the project's own `session-snapshot.sh` when it keeps one, because these books are HISTORY and no read of them is the live picture. Use after /clear or at the start of any session; safe to repeat after a compaction."
+description: "Use at the start of a fresh session, after /clear or after a compaction, as `/pickup`. Reorients with ONE `session_pickup` call (project, open ledger, invariants, deploy leases, sibling worktrees), runs the project's `session-snapshot.sh` if it has one, and reports where you left off, what is live, what is pending and the first step."
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
@@ -10,7 +10,7 @@ description: "Reorient at the start of a fresh session — ONE read-only `sessio
 # Pickup — 30-second reorientation
 
 ## Step 1: One call
-- `session_pickup today=<date +%F> ledger_limit=5 worktree=<absolute path of this checkout>` — read-only, safe to repeat after a compaction
+- `session_pickup today=<date +%F> ledger_limit=5 worktree=<absolute path of this checkout>` against the sessions MCP server — read-only, safe to repeat after a compaction
 - `today` = your LOCAL date, on every call
 - `worktree` = the SAME value on every call, or your own claims read as someone else's
 - `ledger_limit` sizes each pending block (default 10 rows)

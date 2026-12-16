@@ -1,6 +1,6 @@
 ---
 name: knowledge-onboard
-description: "Switch THIS project's code index on (the project OWNER's switch) and hand the read-only deploy key to the project's OWNER — never add it yourself. The code index is OFF for every project until somebody switches it; once it is on, the platform indexes the project's default branch and serves it back through `session_knowledge`. Steps: `session_pickup` to confirm the project; optionally `session_project action=connect_git` first to put the project on the server's git server (Step 1b); `session_knowledge action=switches` (read `knowledge.index.on`, `available`, `rebuilds`; `available: false` -> say why and stop); `action=switch index=true` (one of 2 full rebuilds per 24 hours; `rebuild_limit_reached` -> report `next_allowed_at` and stop), with `embeddings=true` only when the project wants search by meaning and `embeddings.available`; hand the answer's `deploy_key` (`public_key`, `fingerprint`, `repo`) to the project's owner VERBATIM in your reply, with one `session_note` asking for it to be added: a repository admin adds it on GitHub as a READ-ONLY deploy key titled `mcp-knowledge@abt-vsrv-08` — you run nothing against GitHub for it; `action=switches` until `deploy_key.state` is `ok`, then `action=status` and one `action=search`. Optional CI reindex signal, only when `session_knowledge` offers `action=signal_key`: mint an ed25519 key in your own scratch directory, keep the private half in YOUR repository's secrets, submit only the public half, add the workflow job from `docs/KNOWLEDGE.md`, and remove the scratch directory by name. Use when `session_knowledge` answers `index_off` or `awaiting_deploy_key`, when `action=switches` shows `deploy_key.state` `unverified` or `awaiting`, or when asked to put this project into code knowledge or to set up its CI reindex signal."
+description: "Use when `session_knowledge` answers `index_off` or `awaiting_deploy_key`, when `action=switches` shows `deploy_key.state` `unverified` or `awaiting`, or when asked to put this project into code knowledge or set up its CI reindex signal. With the project OWNER's permission, switches the code index on and hands the read-only deploy key to the OWNER; never add it yourself."
 ---
 
 - No sessions book tools here (`session_pickup` under any server name; listed but not yet loaded
@@ -45,6 +45,7 @@ description: "Switch THIS project's code index on (the project OWNER's switch) a
   you to fix, and no key is wanted
 
 ## Step 3: Switch the index on
+- Ask the project OWNER for permission before `action=switch`; no permission -> stop and report
 - `session_knowledge` `action=switch index=true`. Say first, in one line, that this is one of
   2 full rebuilds per 24 hours for this project: a switch-on starts a full index, and the
   limit is per project, not per caller
