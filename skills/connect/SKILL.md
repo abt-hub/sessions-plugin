@@ -30,4 +30,5 @@ call below. A tool with the same short name from any other MCP server is NOT it:
 - Exit 5 (a server called `sessions` is already registered here; the code is unspent): ask the
   operator for another name, rerun the SAME command with ` --name <NAME>` added at its end, and
   tell the operator the name: the book tools are then `mcp__<NAME>__*`, not `mcp__sessions__*`
-- Tell the operator: restart Claude Code here (or /mcp), then /sessions:pickup
+- Tell the operator: restart Claude Code here (or /mcp), then `/<server name>:pickup` (`sessions` unless
+  renamed). Skills not listed: ask for pickup in words (the server's instructions route it to `session_skill`)

@@ -1,8 +1,10 @@
 # sessions — session books for Claude Code
 
-This plugin gives Claude Code the skills of the sessions books: `pickup`, `handoff`, `ledger`,
-`askme`, `orchestrate`, `sweep` and `knowledge-onboard`, plus `connect`, which sets a directory
-up. The books themselves (chronicle, ledger, handoff, invariants, documents) live on the sessions
+This plugin connects Claude Code to the sessions books. It ships one skill, `connect`, which sets a
+directory up, and a hook that names the session. The other skills (`pickup`, `handoff`, `ledger`,
+`askme`, `orchestrate`, `sweep`, `knowledge-onboard`) are not in the plugin: the sessions server
+serves them to the connected project (MCP Skills extension, fallback `session_skill`). The books
+themselves (chronicle, ledger, handoff, invariants, documents) live on the sessions
 server, https://sessions.abt.nz.
 
 ## Install and connect
@@ -36,15 +38,15 @@ server, https://sessions.abt.nz.
    repository's local git config (never the global one). With `--origin`, which the command
    carries for such a project, it may also run `git init` in the directory, add the remote
    `origin`, `git fetch` and check out the default branch. It never overwrites a local file.
-3. Restart Claude Code in that directory (or use `/mcp`), then run `/sessions:pickup`.
+3. Restart Claude Code in that directory (or use `/mcp`), then run `/<server name>:pickup` (`sessions` unless renamed). Skills not listed by the client: ask for pickup in words (the server routes it to `session_skill`).
 
-Every skill is a slash command named `/sessions:<skill>`.
+The plugin's own skill is `/sessions:connect`. The server's skills are `/<server name>:<skill>`.
 
 ## What the skills send to the books
 
-The skills call the project's `sessions` server and write what the session records. A rare
-branch of a skill (failure handling, one mode's long procedure) is not in the plugin: the skill
-reads it from that server when a run takes it (`session_skill`). They write chronicle
+The skills the server serves (not shipped in this plugin) call the project's `sessions` server and
+write what the session records. A rare branch of a skill (failure handling, one mode's long
+procedure) is read from that server when a run takes it (`session_skill`). They write chronicle
 entries, ledger items, handoffs, invariants, documents and attachments that you or the agent
 put in a `session_note` or `session_handoff`, with the project, client name and checkout path
 that name where they came from. `askme` and `pickup` read the books back; `sweep` writes a report, and
@@ -59,7 +61,7 @@ directory; the hook (`hooks/session_title.py`, standard library only) reads only
 only `session-title.applied` beside it (via a temporary sibling file), sends nothing anywhere, and sets the session title to
 `<repository>_<worktree> / <topic>` (the worktree name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
-`orchestrate` can download the merge judge's runner. The server mints a link that is good for 24
+The server's `orchestrate` skill can download the merge judge's runner. The server mints a link that is good for 24
 hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
 the books: the ledger card, its DECISIONS and the review record); the skill saves the file to
 `~/.cache/sessions-merge-judge/` and runs it only when `sha256sum` matches.
@@ -75,10 +77,10 @@ support is at https://abt.nz/sessions/en/support/.
 
 ## Machines that already have stubs
 
-If you installed the skills earlier as stubs in `~/.claude/skills/<name>/SKILL.md`, remove them
-when you install the plugin: with both, each skill loads twice. The stubs answer also carries the
-session-title hook (the script and a `~/.claude/settings.json` entry); if you installed that too,
-remove the script and the entry as well, because the plugin wires the same hook itself.
+If you installed the skills earlier as stubs in `~/.claude/skills/<name>/SKILL.md`, they keep
+working beside the plugin. The stubs answer also carries the session-title hook (the script and a
+`~/.claude/settings.json` entry); if you installed that too, remove the script and the entry when
+you install the plugin, because the plugin wires the same hook itself.
 
 ## License
 

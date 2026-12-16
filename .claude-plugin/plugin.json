@@ -1,6 +1,6 @@
 {
   "name": "sessions",
-  "description": "Session books for Claude Code: pickup, handoff, ledger, askme, orchestrate, sweep and code-index onboarding against the sessions MCP server (sessions.abt.nz).",
+  "description": "Connect Claude Code to the session books on sessions.abt.nz: sign in and set up a project directory. The pickup, handoff, ledger, askme, orchestrate, sweep and code-index skills then come from the sessions MCP server.",
   "author": {
     "name": "Andrew Shvechkov",
     "url": "https://abt.nz"
