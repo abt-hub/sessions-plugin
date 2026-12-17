@@ -2,7 +2,7 @@
 
 This plugin connects Claude Code to the sessions books. It ships one skill, `connect`, which sets a
 directory up, and a hook that names the session. The other skills (`pickup`, `handoff`, `ledger`,
-`askme`, `orchestrate`, `sweep`, `knowledge-onboard`) are not in the plugin: the sessions server
+`askme`, `orchestrate`, `manager`, `sweep`, `knowledge-onboard`) are not in the plugin: the sessions server
 serves them to the connected project (MCP Skills extension, fallback `session_skill`). The books
 themselves (chronicle, ledger, handoff, invariants, documents) live on the sessions
 server, https://sessions.abt.nz.
@@ -55,11 +55,16 @@ read the project's repository: it copies and indexes the project's default branc
 back to you through `session_knowledge`; switching it off purges the index. Nothing is sent from
 outside those calls.
 
-The plugin has one hook, `UserPromptSubmit`, that names the Claude Code session after the topic
+The plugin has one hook: `UserPromptSubmit`, which names the Claude Code session after the topic
 `askme` settles. `askme` writes the topic (and does not say it in chat) to a file `session-title` in the session's scratchpad
 directory; the hook (`hooks/session_title.py`, standard library only) reads only that file, writes
 only `session-title.applied` beside it (via a temporary sibling file), sends nothing anywhere, and sets the session title to
 `<repository>_<worktree> / <topic>` (the worktree name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
+
+The `manager` skill's 30% context warning (a `PostToolUse` hook and a status line) is not part of the
+plugin: it is installed on every machine, with or without the plugin, from `session_skill name=stubs` (its last part carries both
+scripts and the `settings.json` entries, written only after you confirm). Without it `/manager` still
+works; the operator hands the role over by hand.
 
 The server's `orchestrate` skill can download the merge judge's runner. The server mints a link that is good for 24
 hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
