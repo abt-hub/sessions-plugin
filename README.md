@@ -62,7 +62,8 @@ name alone when it already starts with `<repository>_`) once per new topic. With
 The `manager` skill's 30% context warning (a `PostToolUse` hook and a status line) is not part of the
 plugin: it is installed on every machine, with or without the plugin, from `session_skill name=stubs` (its last part carries both
 scripts and the `settings.json` entries, written only after you confirm). Without it `/manager` still
-works; the operator hands the role over by hand.
+works, but nothing warns it to restart: it runs in tmux, restarts its own session when the warning
+comes, and keeps its SHIFT log across the restart.
 
 The server's `orchestrate` skill can download the merge judge's runner. The server mints a link that is good for 24
 hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
