@@ -1,7 +1,7 @@
 # sessions — session books for Claude Code
 
 This plugin connects Claude Code to the sessions books. It ships one skill, `connect`, which sets a
-directory up, and a hook that names the session. The other skills (`pickup`, `handoff`, `ledger`,
+directory up, and nothing else: no hooks. The other skills (`pickup`, `handoff`, `ledger`,
 `askme`, `orchestrate`, `manager`, `sweep`, `knowledge-onboard`) are not in the plugin: the sessions server
 serves them to the connected project (MCP Skills extension, fallback `session_skill`). The books
 themselves (chronicle, ledger, handoff, invariants, documents) live on the sessions
@@ -20,19 +20,15 @@ server, https://sessions.abt.nz.
    before each tool call unless you have allowed it.
 2. In a project directory run `/sessions:connect`. It lists your projects or creates one
    (`create_project`), mints a project token (`mint_token`) and runs the command the server
-   returns, which is of the form:
-
-   ```
-   curl -fsS https://sessions.abt.nz/connect.sh | SESSIONS_CONNECT_CODE=… sh -s -- https://sessions.abt.nz
-   ```
-
-   The code is single use and expires in 10 minutes. The script registers the per-project MCP
+   returns. The command carries a single-use code that expires in 10 minutes; the exact form is
+   in the getting-started instructions,
+   https://abt.nz/sessions/en/docs/getting-started/. The command registers the per-project MCP
    server `sessions` with `claude mcp add --scope local`, so the token stays in your local Claude
    Code configuration for that directory and is never printed. The skill checks the command's
    shape and its host before it runs it, and you see the command in the permission prompt.
 
    For a project on the sessions git server (git.abt.nz, a second host the plugin talks to) the
-   script also sets up git in that directory. It writes a credential helper file,
+   command also sets up git in that directory. It writes a credential helper file,
    `<git directory>/sessions-git-credential`, which holds no secret and reads the token from
    Claude Code's own configuration, and sets `credential.https://git.abt.nz.helper` in that
    repository's local git config (never the global one). With `--origin`, which the command
@@ -55,11 +51,13 @@ read the project's repository: it copies and indexes the project's default branc
 back to you through `session_knowledge`; switching it off purges the index. Nothing is sent from
 outside those calls.
 
-The plugin has one hook: `UserPromptSubmit`, which names the Claude Code session after the topic
-`askme` settles. `askme` writes the topic (and does not say it in chat) to a file `session-title` in the session's scratchpad
-directory; the hook (`hooks/session_title.py`, standard library only) reads only that file, writes
-only `session-title.applied` beside it (via a temporary sibling file), sends nothing anywhere, and sets the session title to
-`<repository>_<worktree> / <topic>` (the worktree name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
+The plugin ships no hook. An optional `UserPromptSubmit` hook that names the Claude Code session
+after the topic `askme` settles is available through the `session_skill name=stubs` answer, which
+you install only if you choose to: `askme` writes the topic (and does not say it in chat) to a file
+`session-title` in the session's scratchpad directory; the hook (standard library only) reads only
+that file, writes only `session-title.applied` beside it (via a temporary sibling file), sends
+nothing anywhere, and sets the session title to `<repository>_<worktree> / <topic>` (the worktree
+name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
 The `manager` skill's 30% context warning (a `PostToolUse` hook and a status line) is not part of the
 plugin: it is installed on every machine, with or without the plugin, from `session_skill name=stubs` (its last part carries both
@@ -83,9 +81,9 @@ support is at https://abt.nz/sessions/en/support/.
 ## Machines that already have stubs
 
 If you installed the skills earlier as stubs in `~/.claude/skills/<name>/SKILL.md`, they keep
-working beside the plugin. The stubs answer also carries the session-title hook (the script and a
-`~/.claude/settings.json` entry); if you installed that too, remove the script and the entry when
-you install the plugin, because the plugin wires the same hook itself.
+working beside the plugin. The stubs answer also carries the optional session-title hook (the
+script and a `~/.claude/settings.json` entry); it is offered the same way with or without the
+plugin, and you install it only if you want it.
 
 ## License
 

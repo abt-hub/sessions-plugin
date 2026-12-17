@@ -9,9 +9,7 @@
   "repository": "https://github.com/abt-hub/sessions-plugin",
   "license": "MIT",
   "keywords": ["sessions", "handoff", "ledger"],
-  "network": {
-    "hosts": ["sessions.abt.nz", "git.abt.nz"]
-  },
+  "icon": ".claude-plugin/icon.png",
   "privacyPolicyUrl": "https://abt.nz/sessions/en/privacy/",
   "supportUrl": "https://abt.nz/sessions/en/support/"
 }
