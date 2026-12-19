@@ -59,7 +59,7 @@ that file, writes only `session-title.applied` beside it (via a temporary siblin
 nothing anywhere, and sets the session title to `<repository>_<worktree> / <topic>` (the worktree
 name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
-The `manager` skill's 30% context warning (a `PostToolUse` hook and a status line) is not part of the
+The `manager` skill's context warnings (30% and 40%; a `PostToolUse` hook and a status line) are not part of the
 plugin: it is installed on every machine, with or without the plugin, from `session_skill name=stubs` (its last part carries both
 scripts and the `settings.json` entries, written only after you confirm). Without it `/manager` still
 works, but nothing warns it to restart: it runs in tmux, restarts its own session when the warning
