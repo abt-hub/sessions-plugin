@@ -11,7 +11,8 @@ server, https://sessions.abt.nz.
 
 1. Install the plugin, then run `/mcp` and authenticate its `account` server. The plugin connects
    by OAuth to `https://sessions.abt.nz/account`. That connection reads and writes no books, but
-   it is not read-only: through its one tool, `session_account`, the agent can manage your
+   it is not read-only: through `session_account` (its other tool, `session_help`, only explains
+   those actions) the agent can manage your
    projects: list, create, rename and `delete_project`
    (restorable for 7 days, `restore_project`), set a project's remote, `connect_git` (which copies
    a repository to the sessions git server, git.abt.nz), `mint_token` and `revoke_token` (project
