@@ -20,24 +20,51 @@ server, https://sessions.abt.nz.
    Approve the sign-in only if you want an agent to be able to do that; Claude Code asks you
    before each tool call unless you have allowed it.
 2. In a project directory run `/sessions:connect`. It lists your projects or creates one
-   (`create_project`), mints a project token (`mint_token`) and runs the command the server
-   returns. The command carries a single-use code that expires in 10 minutes; the exact form is
-   in the getting-started instructions,
-   https://abt.nz/sessions/en/docs/getting-started/. The command registers the per-project MCP
-   server `sessions` with `claude mcp add --scope local`, so the token stays in your local Claude
-   Code configuration for that directory and is never printed. The skill checks the command's
-   shape and its host before it runs it, and you see the command in the permission prompt.
+   (`create_project`), asks you which, and registers that project's own MCP server with
+   `claude mcp add --transport http --scope local sessions https://sessions.abt.nz/p/<project id>/mcp`.
+   The command carries no token and no code. It never replaces an existing server named
+   `sessions` without your yes.
+3. Restart Claude Code in that directory, run `/mcp` and authenticate `sessions` in the browser
+   (on a headless machine: `claude mcp login --no-browser sessions`, then paste the redirect URL
+   into Claude Code). That sign-in opens this one project only, and Claude Code keeps its token.
+4. Run `/sessions:connect` again. For a project on the sessions git server (git.abt.nz, a second
+   host the plugin talks to) it asks you first, then sets up git in that directory: it may run
+   `git init`, add the remote `origin` (changing a different one only on your yes), get a token
+   for this repository only, run `git fetch` and check out the default branch. It never
+   overwrites a local file. Then run `/<server name>:pickup` (`sessions` unless renamed). Skills
+   not listed by the client: ask for pickup in words (the server routes it to `session_skill`).
 
-   For a project on the sessions git server (git.abt.nz, a second host the plugin talks to) the
-   command also sets up git in that directory. It writes a credential helper file,
-   `<git directory>/sessions-git-credential`, which holds no secret and reads the token from
-   Claude Code's own configuration, and sets `credential.https://git.abt.nz.helper` in that
-   repository's local git config (never the global one). With `--origin`, which the command
-   carries for such a project, it may also run `git init` in the directory, add the remote
-   `origin`, `git fetch` and check out the default branch. It never overwrites a local file.
-3. Restart Claude Code in that directory (or use `/mcp`), then run `/<server name>:pickup` (`sessions` unless renamed). Skills not listed by the client: ask for pickup in words (the server routes it to `session_skill`).
+Getting started: https://abt.nz/sessions/en/docs/getting-started/.
 
 The plugin's own skill is `/sessions:connect`. The server's skills are `/<server name>:<skill>`.
+
+## What connect runs on your machine
+
+The plugin ships no script and no hook, and connect downloads no code to run. It is instructions
+to the agent, and Claude Code's own permission rules apply to each command:
+
+- `claude mcp get`, `claude mcp list`, `claude mcp add` and, only on your yes,
+  `claude mcp remove`. The one server it registers is the per-project `sessions` server on
+  sessions.abt.nz, beside the `account` server the plugin declares.
+- `git` commands in the project directory (`rev-parse`, `init`, `config`, `remote`,
+  `ls-remote`, `fetch`, `checkout`, `credential approve`, and a `push` only on your yes);
+  `sed` only to cut a password out of `origin`'s URL before it is shown.
+- One `curl` POST per attempt (at most two in a run), to
+  `https://sessions.abt.nz/redeem-git-token`, which sends a single-use code that expires in
+  10 minutes. The answer goes only into `git credential approve`: it is not run
+  and not shown in the terminal.
+
+For git, connect sets `credential.https://git.abt.nz.helper` in that repository's local git
+config (never the global one): it clears inherited helpers for that host and uses git's own
+`credential-store` with the file `<git directory>/sessions-git-credentials`. That file holds the
+git token in plain text, readable by your user only. The token has the rights of your membership
+on this repository, including push, and does not open the books.
+
+You see and revoke project sign-ins in the sessions cabinet on abt.nz (connected apps); the
+agent cannot. A repository that already uses the older `sessions-git-credential` helper is left
+as it is unless you ask; if that helper no longer works, connect asks whether to replace it.
+That helper reads the token of the old `sessions` connection, so replacing the connection
+stops it: connect says so before asking for your yes.
 
 ## What the skills send to the books
 
@@ -76,8 +103,8 @@ the books: the ledger card, its DECISIONS and the review record); the skill save
 The books are stored by the sessions server (sessions.abt.nz) in its own database, and, for a
 project on the git server, its repository on git.abt.nz. You can
 delete a project, and with it its books, in the abt.nz cabinet; a deleted project can be
-restored for 7 days. The plugin keeps nothing else, except the merge judge cache above, which
-you may delete at any time. The privacy policy is at https://abt.nz/sessions/en/privacy/ and
+restored for 7 days. The plugin keeps nothing else, except the merge judge cache above and, in a
+repository where connect set up git, the git token file; you may delete both at any time. The privacy policy is at https://abt.nz/sessions/en/privacy/ and
 support is at https://abt.nz/sessions/en/support/.
 
 ## Machines that already have stubs
