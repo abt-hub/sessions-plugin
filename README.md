@@ -72,7 +72,7 @@ The skills the server serves (not shipped in this plugin) call the project's `se
 write what the session records. A rare branch of a skill (failure handling, one mode's long
 procedure) is read from that server when a run takes it (`session_skill`). They write chronicle
 entries, ledger items, handoffs, invariants, documents and attachments that you or the agent
-put in a `session_note` or `session_handoff`, with the project, client name and checkout path
+put in a `session_note`, with the project, client name and checkout path
 that name where they came from. `askme` and `pickup` read the books back; `sweep` writes a report, and
 `knowledge-onboard` switches the project's code index. Switching the index on makes the server
 read the project's repository: it copies and indexes the project's default branch, and serves it
