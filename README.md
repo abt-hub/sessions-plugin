@@ -48,7 +48,8 @@ to the agent, and Claude Code's own permission rules apply to each command:
   sessions.abt.nz, beside the `account` server the plugin declares.
 - `git` commands in the project directory (`rev-parse`, `init`, `config`, `remote`,
   `ls-remote`, `fetch`, `checkout`, `credential approve`, and a `push` only on your yes);
-  `sed` only to cut a password out of `origin`'s URL before it is shown.
+  `sed` only to cut a password out of `origin`'s URL before it is shown; `grep` only to check
+  that `origin` is already the repository's clone URL.
 - One `curl` POST per attempt (at most two in a run), to
   `https://sessions.abt.nz/redeem-git-token`, which sends a single-use code that expires in
   10 minutes. The answer goes only into `git credential approve`: it is not run
@@ -87,24 +88,41 @@ that file, writes only `session-title.applied` beside it (via a temporary siblin
 nothing anywhere, and sets the session title to `<repository>_<worktree> / <topic>` (the worktree
 name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
-The context warnings of the `manager` and `orchestrate` skills (30% and 40%; a `PostToolUse` hook and a status line) are not part of the
-plugin: it is installed on every machine, with or without the plugin, from `session_skill name=stubs` (its last part carries both
-scripts and the `settings.json` entries, written only after you confirm). Without it `/manager` still
+The context warnings of the `manager` and `orchestrate` skills (30% and 40%; a `PostToolUse` hook
+and a status line) are not part of the plugin, and neither installing the plugin nor running connect
+installs them. You can set them up, with or without the plugin, from the `session_skill name=stubs`
+answer: its last part carries the scripts and the `settings.json` entries, which are written only
+after you confirm. Without them `/manager` still
 works, but nothing warns it to restart: it runs in tmux, restarts its own session when the warning
 comes, and keeps its SHIFT log across the restart.
 
-The server's `orchestrate` skill can download the merge judge's runner. The server mints a link that is good for 24
-hours and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
+The server's `orchestrate` skill can download the merge judge's runner. The server mints a link that is good for 15
+minutes and carries the runner's sha256, minted per PR check (it holds the task of that PR, read from
 the books: the ledger card, its DECISIONS and the review record); the skill saves the file to
 `~/.cache/sessions-merge-judge/` and runs it only when `sha256sum` matches.
+
+The server's `manager` skill has Claude download a script from the server and run it. When
+`/manager` starts and `~/.claude/hooks/sessions/manager_tmux.py` is missing or differs from the
+server's copy, Claude calls `session_skill name=manager-script`, which answers a link that is good
+for 15 minutes, the script's sha256 and a command. The skill has Claude run that command without
+asking you for a separate yes (Claude Code's own permission rules still apply); it puts the file at
+that path only when `sha256sum` matches. Claude then runs it with `python3 -I`. The script drives
+Claude Code sessions in tmux: it types a fixed set of commands into their panes and can start, exit
+and resume `claude`. A session it restarts keeps its permission mode and its `--model` flag. An
+orchestrator session also keeps remote control and, when it was started with them, the
+skip-permissions flags (`--dangerously-skip-permissions` among them); no other flag of the old
+process is copied. A full restart of the manager's own session turns remote control on and does not
+carry the skip-permissions flags over. The script itself opens no network connection.
 
 ## Where the data is stored, and deleting it
 
 The books are stored by the sessions server (sessions.abt.nz) in its own database, and, for a
 project on the git server, its repository on git.abt.nz. You can
 delete a project, and with it its books, in the abt.nz cabinet; a deleted project can be
-restored for 7 days. The plugin keeps nothing else, except the merge judge cache above and, in a
-repository where connect set up git, the git token file; you may delete both at any time. The privacy policy is at https://abt.nz/sessions/en/privacy/ and
+restored for 7 days. The plugin keeps nothing else, except the merge judge cache and the manager
+script above, the manager's marker and restart files in `~/.claude/sessions/managers/`, the
+script's lock files in `~/.claude/sessions/manager_tmux/` and, in a repository where connect set up
+git, the git token file; you may delete them at any time. The privacy policy is at https://abt.nz/sessions/en/privacy/ and
 support is at https://abt.nz/sessions/en/support/.
 
 ## Machines that already have stubs
