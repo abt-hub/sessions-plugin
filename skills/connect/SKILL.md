@@ -118,7 +118,8 @@ EOF
 Failures:
 
 - Redeem exits non-zero, or verify says `Authentication failed` / `could not read Username`: mint a new code and repeat 1-5 once; second failure: show the one error line, stop. Never redeem the same code twice
-- `access suspended`: tell the human to contact the project's owner; stop
+- `access suspended`, the human owns the project: ask first (the call makes an EMPTY repository when the old one is gone). Yes: `mcp__plugin_sessions_account__session_account action=connect_git project_id=<prj_id>` once, show its `warnings`, repeat 5
+- `access suspended` again, after a no, a failed `connect_git` (`project_shared` included) or for a non-owner: tell the human to contact the project's owner; stop
 - Anything else: show the one error line, stop
 - Never `git credential fill`. Never `cat` or open the store file
 
