@@ -15,7 +15,7 @@ The account tool is `mcp__plugin_sessions_account__session_account`, by that ful
 
 ## 1. Detect
 
-- A `session_pickup` tool exists (under any server name; listed but not loaded counts): call it. It names the connected project
+- A `session_pickup` tool exists (under any server name; listed but not loaded counts): call it without the `remote` argument. It names the connected project
   - The project of this directory (`git remote get-url origin | sed 's#//[^/]*@#//#'`, or `$ARGUMENTS`, or the human confirms): say it is connected; go to step 5
   - Another project: say which one, ask what to do, change nothing before the answer
   - The human wants a different project here: `claude mcp get sessions`. Scope local: after the yes `claude mcp remove sessions --scope local`, then step 2. User or project scope: leave it, step 2 (the local entry wins here). None: step 2
@@ -30,9 +30,13 @@ The account tool is `mcp__plugin_sessions_account__session_account`, by that ful
 ## 2. Project
 
 - No `mcp__plugin_sessions_account__session_account`: tell the human to run `/mcp` and authenticate the plugin's `account` server; stop
+  - Browser on another computer (SSH, headless): tell the human the last page will not load; copy the full URL from the browser's address bar and paste it into Claude Code's prompt
 - `mcp__plugin_sessions_account__session_account action=list_projects`. Match origin's URL (step 1 `sed` line) or `$ARGUMENTS`. Show candidates (name, `prj_` id, `remote_key`); use one only after the human's yes
+- A project with `deleted_at` is deleted: never offer or use it as a candidate. The only match is deleted: say so (restorable for 7 days with `restore_project`); ask the human what to do; change nothing before the answer
 - None matches: ask which name, then `action=create_project` (`name`; `remote` = that origin URL when there is one)
 - The human wants the repository on the git server and `remote_key` does not start with `git.abt.nz/`: `action=connect_git project_id=<prj_id>` (owner only). Take `remote_key` from its answer
+  - It fails with `import_failed`: never ask for or pass `github_token`. Say the project exists and the import did not happen. Go on with this project, without git setup. Never create another project for it, on a retry too
+  - `detail` says `GitHub refused the token`: tell the human to do it in the sessions cabinet: this project, "Our git", Connect; enter the GitHub token there when asked, never here; then run `/sessions:connect` again
 
 ## 3. Register
 
@@ -79,7 +83,7 @@ No `mcp__plugin_sessions_account__session_account`, or it refuses the sign-in: t
     - Exit 0: leave this repository's git config alone unless the human asks; go to step 6
     - Fails: say the old helper no longer works; ask whether to replace it. Yes: continue. No: step 6
 - Already set up (all three): `git config --local --get remote.origin.url | grep -Fxq '<clone_url>'` exits 0 (a user or password kept in the URL fails it); `GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= git ls-remote origin` exits 0; `git rev-parse --verify -q HEAD` succeeds or `ls-remote` printed nothing. Say so; go to step 6
-- `session_pickup` of the server `sessions` must name this project. No server `sessions` for it: tell the human; go to step 6
+- Call `session_pickup` of the server `sessions` without the `remote` argument. It must name this project. No server `sessions` for it: tell the human; go to step 6
 - **Ask the human**: set up git here (origin `<clone_url>`, a git token for this repository only, check out the code)? No: step 6
 
 ### 5.2 Repository and origin
@@ -134,3 +138,4 @@ Use the output of verify:
 - Say in one line: which project, and whether git is set up
 - Book tools present: suggest `/sessions:pickup`. Missing: tell the human to restart Claude Code here. Skills not listed: ask for pickup in words
 - A later repeat sign-in can stop the git token: run `/sessions:connect` again when git says `Authentication failed`
+- Git set up: tell the human that revoking this project sign-in, or letting it lapse, stops git in this directory too. Recovery: sign in again if needed, run `/sessions:connect` again

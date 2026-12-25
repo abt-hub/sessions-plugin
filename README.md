@@ -10,7 +10,9 @@ server, https://sessions.abt.nz.
 ## Install and connect
 
 1. Install the plugin, then run `/mcp` and authenticate its `account` server. The plugin connects
-   by OAuth to `https://sessions.abt.nz/account`. That connection reads and writes no books, but
+   by OAuth to `https://sessions.abt.nz/account`. If the browser is on another computer (SSH,
+   headless), the last page does not load: copy the full URL from the browser's address bar and
+   paste it into Claude Code's prompt. That connection reads and writes no books, but
    it is not read-only: through `session_account` (its other tool, `session_help`, only explains
    those actions) the agent can manage your
    projects: list, create, rename and `delete_project`
@@ -59,7 +61,9 @@ For git, connect sets `credential.https://git.abt.nz.helper` in that repository'
 config (never the global one): it clears inherited helpers for that host and uses git's own
 `credential-store` with the file `<git directory>/sessions-git-credentials`. That file holds the
 git token in plain text, readable by your user only. The token has the rights of your membership
-on this repository, including push, and does not open the books.
+on this repository, including push, and does not open the books. It depends on the project
+sign-in that minted it: if you revoke that sign-in or let it lapse, git in that directory stops
+too. To recover, sign in again if needed and run `/sessions:connect` again.
 
 You see and revoke project sign-ins in the sessions cabinet on abt.nz (connected apps); the
 agent cannot. A repository that already uses the older `sessions-git-credential` helper is left
