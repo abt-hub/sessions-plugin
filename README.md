@@ -93,7 +93,8 @@ nothing anywhere, and sets the session title to `<repository>_<worktree> / <topi
 name alone when it already starts with `<repository>_`) once per new topic. Without a topic file it prints nothing.
 
 The context warnings of the `manager` and `orchestrate` skills (30% and 40%; a `PostToolUse` hook
-and a status line) are not part of the plugin, and neither installing the plugin nor running connect
+and a status line) and the manager's reminder after a compaction (a `SessionStart` entry of the
+same hook) are not part of the plugin, and neither installing the plugin nor running connect
 installs them. You can set them up, with or without the plugin, from the `session_skill name=stubs`
 answer: its last part carries the scripts and the `settings.json` entries, which are written only
 after you confirm. Without them `/manager` still
