@@ -40,6 +40,60 @@ Getting started: https://abt.nz/sessions/en/docs/getting-started/.
 
 The plugin's own skill is `/sessions:connect`. The server's skills are `/<server name>:<skill>`.
 
+## Examples
+
+The examples use two public projects that are developed with sessions:
+[it-support](https://abt.nz/it-support/en/), remote support for Windows PCs through an AI agent,
+and [mcp-lazy-gateway](https://abt.nz/mcp-lazy-gateway/en/), one MCP server that reaches many
+others on demand. Start with `/sessions:connect` in the project directory ("Install and connect"):
+it makes the rest available. The names assume the server is called `sessions`.
+
+### The manager: one session that runs the others
+
+The manager is the main feature. The sessions server serves it; it is not part of this plugin. It
+starts only when you type `/sessions:manager` as the first word of a message, or say yes when pickup
+offers to start it in tmux for you. It needs Linux, tmux, Python 3 and a git repository with an
+`origin` remote. It downloads a script and runs it, as "What the skills send to the books" below
+describes.
+
+1. In it-support, put the work on the ledger, for example with `/sessions:ledger` (below). The
+   manager takes its tasks from there.
+2. Start Claude Code in tmux (`tmux new-session -s it-support`, then `claude`) and type
+   `/sessions:manager`. This session becomes the project's manager.
+3. Say what to do in plain words, such as "work through the open tasks of this project". Until you
+   do, it picks no task.
+4. It takes tasks by priority and gives each a Claude Code session in its own tmux session and git
+   worktree, a spare one or a new one under `.claude/worktrees/`. There it types
+   `/sessions:pickup`, then `/sessions:askme` if the task still has to be settled, then
+   `/sessions:orchestrate`, which does the work with several agents. When a run ends with its
+   handoff, it types `/clear` and gives that session the next task. It writes no code itself.
+5. Those sessions put their questions to the manager. It answers what it can from the books and
+   your earlier decisions, and keeps for you questions of intent, money and irreversible steps. It
+   prints how many wait; type anything and it shows them.
+6. It is told to approve no merge, deploy, deletion or other irreversible step: you do, in the
+   tmux session that asks. The exception is standing merge approval, a project setting that is off
+   unless the owner turns it on: some pull requests then merge and deploy without your word.
+   Separately, each handoff deletes that session's own merged branches without asking (see
+   `/sessions:handoff` below).
+
+It starts no new session on a loaded machine (by default: load of 0.75 per CPU or more, or under
+4 GiB of free memory). Unless you name them, it skips blocked or claimed tasks, tasks with an open
+pull request and tasks about money or something irreversible.
+
+### Single sessions
+
+- `/sessions:pickup` at the start of a session in either project. The agent reads the project's
+  books, fetches from `origin` and, where this is safe, moves a clean checkout up to the default
+  branch (a linked worktree is left on a detached HEAD), runs the project's `session-snapshot.sh`
+  if there is one, and reports what is live, then the pending tasks and a first step, or that the
+  manager session has the tasks.
+- `/sessions:ledger Check that the docs say what the PC user sees when a session is requested` in
+  it-support, or in words in mcp-lazy-gateway: "add a task to the ledger: check the install steps
+  on a clean machine". The agent records one task, picks its priority and shows its id.
+- `/sessions:handoff` at the end of a session. The agent cleans up its own leftovers without
+  asking, such as its merged branches, locally and on `origin`, then records what was done and what
+  is pending for the next session.
+
 ## What connect runs on your machine
 
 The plugin ships no script and no hook, and connect downloads no code to run. It is instructions
