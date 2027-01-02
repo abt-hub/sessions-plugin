@@ -49,15 +49,14 @@ to the agent, and Claude Code's own permission rules apply to each command:
   `claude mcp remove`. The one server it registers is the per-project `sessions` server on
   sessions.abt.nz, beside the `account` server the plugin declares.
 - `git` commands in the project directory (`rev-parse`, `init`, `config`, `remote`,
-  `ls-remote`, `fetch`, `checkout`, `credential approve`, and a `push` only on your yes);
+  `ls-remote`, `fetch`, `checkout`, and a `push` only on your yes);
   `sed` only to cut a password out of `origin`'s URL before it is shown; `grep` only to check
-  that `origin` is already the repository's clone URL; `mktemp` and `rm` only for the
-  temporary file below.
+  that `origin` is already the repository's clone URL; `umask` only to keep the file below
+  private.
 - One `curl` POST per attempt (at most two in a run), to
   `https://sessions.abt.nz/redeem-git-token`, which sends a single-use code that expires in
-  10 minutes. Separate commands make a private temporary file, write the answer to
-  it, let `git credential approve` read it and remove it: the answer is data for git only and is
-  not shown in the terminal.
+  10 minutes. `curl` writes the answer, one line in the format of git's `credential-store`,
+  into the store file named below: it is data for git only and is not shown in the terminal.
 
 For git, connect sets `credential.https://git.abt.nz.helper` in that repository's local git
 config (never the global one): it clears inherited helpers for that host and uses git's own
