@@ -51,13 +51,13 @@ to the agent, and Claude Code's own permission rules apply to each command:
 - `git` commands in the project directory (`rev-parse`, `init`, `config`, `remote`,
   `ls-remote`, `fetch`, `checkout`, `credential approve`, and a `push` only on your yes);
   `sed` only to cut a password out of `origin`'s URL before it is shown; `grep` only to check
-  that `origin` is already the repository's clone URL; `mktemp`, `trap` and `rm` only for the
+  that `origin` is already the repository's clone URL; `mktemp` and `rm` only for the
   temporary file below.
 - One `curl` POST per attempt (at most two in a run), to
   `https://sessions.abt.nz/redeem-git-token`, which sends a single-use code that expires in
-  10 minutes. The answer is written to a private temporary file, read only by
-  `git credential approve`, and the file is removed: the answer is not run and not shown in
-  the terminal.
+  10 minutes. Separate commands make a private temporary file, write the answer to
+  it, let `git credential approve` read it and remove it: the answer is data for git only and is
+  not shown in the terminal.
 
 For git, connect sets `credential.https://git.abt.nz.helper` in that repository's local git
 config (never the global one): it clears inherited helpers for that host and uses git's own
